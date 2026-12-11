@@ -126,6 +126,7 @@ cloud2trees <- function(
   , min_height = 2
   , max_height = 70
   , noise_level = 2
+  , classify_ground_alg = "csf"
   , ws = itd_ws_functions()[["log_fn"]]
   , estimate_tree_dbh = FALSE
   , max_dbh = 2
@@ -275,6 +276,7 @@ cloud2trees <- function(
       , min_height = min_height
       , max_height = max_height
       , noise_level = noise_level
+      , classify_ground_alg = classify_ground_alg
       , overwrite = overwrite
   )
   # cloud2raster_ans %>% names()
@@ -1026,6 +1028,7 @@ cloud2trees <- function(
             , sttng_min_height = min_height
             , sttng_max_height = max_height
             , sttng_noise_level = noise_level
+            , sttng_classify_ground_alg = classify_ground_alg
             , sttng_ws = as.character(deparse(ws)) %>% paste(collapse = "") %>% stringr::str_trim()
             , sttng_estimate_tree_dbh = estimate_tree_dbh
             , sttng_max_dbh = max_dbh

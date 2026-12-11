@@ -36,7 +36,7 @@ and 3) "plot_sample_summary" is a plot summarizing the characteristics of the ex
 \description{
 \code{itd_tuning()} is used to visually assess tree crown delineation results
 from different window size functions used for the detection of individual trees.
-The \code{cloud2trees} package performs individual tree detection using \code{\link[lidR:locate_trees]{lidR::locate_trees()}} with the \code{\link[lidR:itd_lmf]{lidR::lmf()}} algorithm.
+The \code{cloud2trees} package performs individual tree detection using \code{\link[lidR:locate_trees]{lidR::locate_trees()}} with the \code{\link[lidR:lmf]{lidR::lmf()}} algorithm.
 The local maximum filter algorithm allows for a constant window size or a variable window size defined by a function.
 See the \code{lidR} \href{https://r-lidar.github.io/lidRbook/itd.html}{package book} for excellent detail on ITD and defining window size.
 

@@ -13,7 +13,7 @@ parameter in \code{\link[=raster2trees]{raster2trees()}} and/or \code{\link[=clo
 \description{
 \code{itd_ws_functions()} is a list of functions that can be used for determining a
 variable window size for the detection of individual trees.
-The \code{cloud2trees} package performs individual tree detection using \code{\link[lidR:locate_trees]{lidR::locate_trees()}} with the \code{\link[lidR:itd_lmf]{lidR::lmf()}} algorithm.
+The \code{cloud2trees} package performs individual tree detection using \code{\link[lidR:locate_trees]{lidR::locate_trees()}} with the \code{\link[lidR:lmf]{lidR::lmf()}} algorithm.
 The local maximum filter algorithm allows for a constant window size or a variable window size defined by a function.
 See the \code{lidR} \href{https://r-lidar.github.io/lidRbook/itd.html}{package book} for excellent detail on ITD and defining window size.
 }

@@ -19,5 +19,10 @@ Useful links:
 \author{
 \strong{Maintainer}: George Woolsey \email{george.woolsey@colostate.edu}
 
+Authors:
+\itemize{
+  \item George Woolsey \email{george.woolsey@colostate.edu}
+}
+
 }
 \keyword{internal}

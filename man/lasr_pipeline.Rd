@@ -13,6 +13,7 @@ lasr_pipeline(
   min_height = 2,
   max_height = 70,
   noise_level = 2,
+  classify_ground_alg = "csf",
   dtm_dir = getwd(),
   chm_dir = getwd(),
   classify_dir = getwd(),
@@ -44,6 +45,10 @@ but uses a more broadly applicable noise detection algorithm. Level 3 takes 10-4
 \item noise_level = 3 uses a muli-pass statistical outlier removal (SOR) that first applies a coarse-scale filter
 to find points/clusters far from the main cloud mass and then applies a fine-scale filter to identify local noise
 }}
+
+\item{classify_ground_alg}{character. The ground classification algorithm
+to use. Can be "csf" (default) for the Cloth Simulation Filter (see \code{\link[lasR:classify_with_csf]{lasR::classify_with_csf()}})
+or "ptd" for the Progressive TIN densification method (see \code{\link[lasR:classify_with_ptd]{lasR::classify_with_ptd()}}).}
 
 \item{dtm_dir}{string. The path of a folder to write the tiled DTM files to.}
 

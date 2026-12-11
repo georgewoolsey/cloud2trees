@@ -22,6 +22,7 @@ cloud2trees(
   min_height = 2,
   max_height = 70,
   noise_level = 2,
+  classify_ground_alg = "csf",
   ws = itd_ws_functions()[["log_fn"]],
   estimate_tree_dbh = FALSE,
   max_dbh = 2,
@@ -103,6 +104,10 @@ but uses a more broadly applicable noise detection algorithm. Level 3 takes 10-4
 \item noise_level = 3 uses a muli-pass statistical outlier removal (SOR) that first applies a coarse-scale filter
 to find points/clusters far from the main cloud mass and then applies a fine-scale filter to identify local noise
 }}
+
+\item{classify_ground_alg}{character. The ground classification algorithm
+to use. Can be "csf" (default) for the Cloth Simulation Filter (see \code{\link[lasR:classify_with_csf]{lasR::classify_with_csf()}})
+or "ptd" for the Progressive TIN densification method (see \code{\link[lasR:classify_with_ptd]{lasR::classify_with_ptd()}}).}
 
 \item{ws}{numeric or function. Length or diameter of the moving window used to detect the local
 maxima in the units of the input data (usually meters). If it is numeric a fixed window size is used.

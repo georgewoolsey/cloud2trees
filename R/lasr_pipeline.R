@@ -18,6 +18,9 @@
 #'   * noise_level = 2 uses a single-pass, fine-scale statistical outlier removal (SOR) that primarily targets local noise
 #'   * noise_level = 3 uses a muli-pass statistical outlier removal (SOR) that first applies a coarse-scale filter
 #'    to find points/clusters far from the main cloud mass and then applies a fine-scale filter to identify local noise
+#' @param classify_ground_alg character. The ground classification algorithm
+#' to use. Can be "csf" (default) for the Cloth Simulation Filter (see [lasR::classify_with_csf()])
+#' or "ptd" for the Progressive TIN densification method (see [lasR::classify_with_ptd()]).
 #' @param dtm_dir string. The path of a folder to write the tiled DTM files to.
 #' @param chm_dir string. The path of a folder to write the tiled CHM files to.
 #' @param classify_dir string. The path of a folder to write the classified .las files to.
@@ -40,6 +43,7 @@ lasr_pipeline <- function(
   , min_height = 2
   , max_height = 70
   , noise_level = 2
+  , classify_ground_alg = "csf"
   , dtm_dir = getwd()
   , chm_dir = getwd()
   , classify_dir = getwd()
@@ -105,17 +109,29 @@ lasr_pipeline <- function(
     # classify
     ###################
       # Classify ground points
-      # library(RCSF) # for the Cloth simulation filtering (CSF)
-      # (Zhang et al 2016) algorithm to classify points
-      lasr_classify <- lasR::classify_with_csf(
-        slope_smooth = FALSE
-        , class_threshold = 0.5
-        , cloth_resolution = 0.5
-        , rigidness = 1L
-        , iterations = 500L
-        , time_step = 0.65
-        , class = 2L
-      )
+      if(tolower(stringr::str_remove_all(classify_ground_alg, "\\s"))[1]=="ptd"){
+        # a modified version of the Progressive TIN densification method by Axelsson (2000)
+        lasr_classify <- lasR::classify_with_ptd(
+          res = 10
+          , angle = 30
+          , distance = 2
+          , filter = lasR::drop_noise()
+          , spacing = 0.25
+          , class = 2L
+        )
+      }else{
+        # library(RCSF) # for the Cloth simulation filtering (CSF)
+        # (Zhang et al 2016) algorithm to classify points
+        lasr_classify <- lasR::classify_with_csf(
+          slope_smooth = FALSE
+          , class_threshold = 0.5
+          , cloth_resolution = 0.5
+          , rigidness = 2L
+          , iterations = 500L
+          , time_step = 0.65
+          , class = 2L
+        )
+      }
     ###################
     # denoise
     ###################
