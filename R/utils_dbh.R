@@ -82,6 +82,39 @@ cols_set_height <- function(df) {
 
   return(df)
 }
+################################################################################################################################################
+# fn to check exp_factor
+# and then expand the data by exp_factor
+################################################################################################################################################
+cols_check_exp_factor <- function(df) {
+  # set it if it exists
+  if(any(stringr::str_equal(names(df), "exp_factor"))){
+    df <- df %>% dplyr::mutate(exp_factor = as.numeric(exp_factor))
+  }else if(any(stringr::str_equal(names(df), "EXP_FACTOR"))){
+    df <- df %>% dplyr::mutate(exp_factor = as.numeric(EXP_FACTOR))
+  }else{
+    return(df)
+  }
+
+  # Check for NA ---------------------------------------------------------------
+  if(any(is.na(df$exp_factor))) {
+    stop(
+      "There are missing expansion factors in the provided dataframe.\n"
+      , "Use a value >=1 for all tree records if going to provide an `exp_factor` column.\n"
+      , "Alternatively, just drop the `exp_factor` column."
+    )
+  }
+
+  # Check for negative ef ------------------------------------------------------
+  if(min(df$exp_factor) < 1) {
+      stop("There are `exp_factor` values <1 in the provided data. All expansion factors must be >=1.")
+  }
+
+  # expand it by factor
+  df <- tidyr::uncount(df, exp_factor)
+
+  return(df)
+}
 
 
 ################################################################################################################################################
@@ -156,4 +189,4 @@ prep_trees_dbh_return <- function(df, local_only = F) {
   return(df)
 }
 
-# uncount(weight)
+

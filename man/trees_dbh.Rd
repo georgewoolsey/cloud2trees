@@ -9,7 +9,8 @@ trees_dbh(
   crs = NA,
   study_boundary = NA,
   dbh_model_regional = "cr",
-  dbh_model_local = "lin",
+  dbh_model_local = "cr",
+  dbh_training_data = NA,
   treels_dbh_locations = NA,
   boundary_buffer = 50,
   input_treemap_dir = NULL,
@@ -20,27 +21,33 @@ trees_dbh(
 \item{tree_list}{data.frame. A data frame with the columns \code{treeID}, \code{tree_x}, \code{tree_y}, and \code{tree_height_m}.
 If an \code{sf} class object with POINT geometry (see \code{\link[sf:st_geometry_type]{sf::st_geometry_type()}}), the program will use the data "as-is" and only require the \code{treeID} and \code{tree_height_m} columns.}
 
-\item{crs}{string. A crs string as returned from \code{\link[sf:st_crs]{sf::st_crs()}} or the EPSG code of the x,y coordinates.
+\item{crs}{character. A crs string as returned from \code{\link[sf:st_crs]{sf::st_crs()}} or the EPSG code of the x,y coordinates.
 Defaults to the crs of the \code{tree_list} data if of class "sf".}
 
 \item{study_boundary}{sf. The boundary of the study are to define the area of the regional model.
 If no boundary given, regional model will be built from location of trees in the tree list.}
 
-\item{dbh_model_regional}{string. Set the model to use for regional dbh-height allometry based on FIA tree measurements.
-Can be "cr" for the Chapman-Richards formula (default) or "power" for power function}
+\item{dbh_model_regional}{character. The model form used for regional DBH-height allometry based on TreeMap FIA training data.
+Can be \code{"cr"} for the Chapman-Richards formula (default), \code{"lin"} for a linear function, or \code{"power"} for a power function.}
 
-\item{dbh_model_local}{string. Set the model to use for local dbh-height allometry based on provided DBH training data in \code{treels_dbh_locations}.
-Can be "rf" for random forest or "lin" for linear}
+\item{dbh_model_local}{character. The model form used for local DBH-height allometry based on user-supplied training data in \code{dbh_training_data} or \code{treels_dbh_locations}.
+Can be \code{"cr"} for the Chapman-Richards formula (default), \code{"lin"} for a linear function, or \code{"rf"} for random forest.}
 
-\item{treels_dbh_locations}{sf. Return from \code{\link[=treels_stem_dbh]{treels_stem_dbh()}}.
+\item{dbh_training_data}{data.frame. Optional user-supplied training data (e.g., field-measured trees) containing paired tree height (\code{tree_height_m}) and diameter at breast height (\code{dbh_cm}) measurements.
+The training data can optionally contain a weighting variable \code{exp_factor} (must be >=1) which specifies the number of trees per hectare (or per acre) that a given tree represents.
+If this training data is provided, local DBH-height allometric models will be fit using these observations to predict DBH for data in \code{tree_list}.
+The local predictions will be used instead of the regional FIA model (or the data provided in \code{treels_dbh_locations}).}
+
+\item{treels_dbh_locations}{sf. Optional return from \code{\link[=treels_stem_dbh]{treels_stem_dbh()}}.
 Must also provide crown polygons (as returned from \code{\link[=raster2trees]{raster2trees()}}) in the \code{tree_list} data as an \code{sf} class object with POLYGON geometry (see \code{\link[sf:st_geometry_type]{sf::st_geometry_type()}})
-If a valid file is provided, will make DBH predictions based on this training data instead of from the regional model from the FIA data}
+If a valid file is provided, will make DBH predictions based on this training data instead of from the regional model from the FIA data.
+Data in \code{dbh_training_data} takes precedence over the \code{treels_dbh_locations} data.}
 
-\item{boundary_buffer}{numeric. Set the buffer (m) for the study area boundary to filter the FIA plot data based on TreeMap}
+\item{boundary_buffer}{numeric. The buffer distance (m) applied to \code{study_boundary} when filtering regional FIA plot data from TreeMap.}
 
-\item{input_treemap_dir}{directory where Treemap 2016 exists. Use \code{\link[=get_treemap]{get_treemap()}} first.}
+\item{input_treemap_dir}{character. Directory path where the TreeMap raster dataset is stored. Run \code{\link[=get_treemap]{get_treemap()}} first if not already downloaded.}
 
-\item{outfolder}{string. The path of a folder to write the model data to}
+\item{outfolder}{character. The directory path where the fitted model objects and diagnostic outputs will be written.}
 
 \item{dbh_model}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Use the \code{dbh_model_regional} or \code{dbh_model_local} argument instead.}
 }
@@ -53,8 +60,17 @@ Returns a spatial data frame of individual trees.
 
 A regional model of height estimating DBH is determined by the process:
 \itemize{
-\item Use the TreeMap (\code{\link[=get_treemap]{get_treemap()}}) FIA plot data in the area of the tree list to estimate the height-DBH allometry relationship
+\item Use the TreeMap (\code{\link[=get_treemap]{get_treemap()}}) FIA plot data in the area of the tree list to estimate a regional height-DBH allometry relationship
 \item Use the height predicting DBH model built from the FIA data to predict DBH based on tree height in the tree list
+}
+
+If training data is provided in \code{dbh_training_data} (e.g., field-measured trees):
+\itemize{
+\item The training data is used to estimate the height-DBH allometry relationship and then to predict DBH based on tree height in the tree list.
+\item The data must contain paired tree height (\code{tree_height_m} or \code{tree_height_ft}) and diameter at breast height (\code{dbh_cm} or \code{dbh_in}) measurements.
+\item The data can optionally contain a weighting variable \code{exp_factor} (must be >=1) which specifies the number of trees per hectare (or per acre) that a given tree represents.
+\item The regional model using FIA plot data is not used.
+\item The training data provided in \code{treels_dbh_locations} is not used.
 }
 
 If training data is provided in \code{treels_dbh_locations} as returned from \code{\link[=treels_stem_dbh]{treels_stem_dbh()}}:

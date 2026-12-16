@@ -6,8 +6,16 @@
 #'
 #' A regional model of height estimating DBH is determined by the process:
 #'
-#' * Use the TreeMap ([get_treemap()]) FIA plot data in the area of the tree list to estimate the height-DBH allometry relationship
+#' * Use the TreeMap ([get_treemap()]) FIA plot data in the area of the tree list to estimate a regional height-DBH allometry relationship
 #' * Use the height predicting DBH model built from the FIA data to predict DBH based on tree height in the tree list
+#'
+#' If training data is provided in `dbh_training_data` (e.g., field-measured trees):
+#'
+#' * The training data is used to estimate the height-DBH allometry relationship and then to predict DBH based on tree height in the tree list.
+#' * The data must contain paired tree height (`tree_height_m` or `tree_height_ft`) and diameter at breast height (`dbh_cm` or `dbh_in`) measurements.
+#' * The data can optionally contain a weighting variable `exp_factor` (must be >=1) which specifies the number of trees per hectare (or per acre) that a given tree represents.
+#' * The regional model using FIA plot data is not used.
+#' * The training data provided in `treels_dbh_locations` is not used.
 #'
 #' If training data is provided in `treels_dbh_locations` as returned from [treels_stem_dbh()]:
 #'
@@ -23,11 +31,13 @@
 #' If no boundary given, regional model will be built from location of trees in the tree list.
 #' @param dbh_model `r lifecycle::badge("deprecated")` Use the `dbh_model_regional` or `dbh_model_local` argument instead.
 #' @param dbh_model_regional character. The model form used for regional DBH-height allometry based on TreeMap FIA training data.
-#' Can be `"cr"` for the Chapman-Richards formula (default) or `"power"` for a power function.
+#' Can be `"cr"` for the Chapman-Richards formula (default), `"lin"` for a linear function, or `"power"` for a power function.
 #' @param dbh_model_local character. The model form used for local DBH-height allometry based on user-supplied training data in `dbh_training_data` or `treels_dbh_locations`.
-#' Can be `"rf"` for random forest or `"lin"` for linear regression.
+#' Can be `"cr"` for the Chapman-Richards formula (default), `"lin"` for a linear function, or `"rf"` for random forest.
 #' @param dbh_training_data data.frame. Optional user-supplied training data (e.g., field-measured trees) containing paired tree height (`tree_height_m`) and diameter at breast height (`dbh_cm`) measurements.
-#' If provided, local DBH-height allometric models will be fit using these observations to predict DBH for `tree_list` instead of relying on the regional FIA model or the data provided in `treels_dbh_locations`.
+#' The training data can optionally contain a weighting variable `exp_factor` (must be >=1) which specifies the number of trees per hectare (or per acre) that a given tree represents.
+#' If this training data is provided, local DBH-height allometric models will be fit using these observations to predict DBH for data in `tree_list`.
+#' The local predictions will be used instead of the regional FIA model (or the data provided in `treels_dbh_locations`).
 #' @param treels_dbh_locations sf. Optional return from [treels_stem_dbh()].
 #' Must also provide crown polygons (as returned from [raster2trees()]) in the `tree_list` data as an `sf` class object with POLYGON geometry (see [sf::st_geometry_type()])
 #' If a valid file is provided, will make DBH predictions based on this training data instead of from the regional model from the FIA data.
@@ -194,6 +204,10 @@ trees_dbh <- function(
         & tree_height_m>0
         & dbh_cm>0
       )
+    # check exp_factor
+    # and then expand the data by exp_factor
+    dbh_training_data <- cols_check_exp_factor(dbh_training_data)
+
   }else if(dplyr::coalesce(nrow(treels_dbh_locations),0)>0){
     # check crown polygon data
     if( !(sf::st_is(tree_list, type = c("POLYGON", "MULTIPOLYGON")) %>% all()) ){
@@ -267,7 +281,26 @@ trees_dbh <- function(
         ){
           saveRDS(local_dbh_mod[[1]], file = file.path(normalizePath(outfolder), "local_dbh_height_model.rds"))
         }
-      }else if(stringr::str_squish( tolower(dbh_model_local) ) == "cr"){
+      }else if(
+        stringr::str_squish( tolower(dbh_model_local) ) == "lin" ||
+        stringr::str_squish( tolower(dbh_model_local) ) == "linear"
+      ){
+        # population model with no random effects (i.e. no group-level variation)
+        # Gamma distribution for strictly positive response variable dbh
+        local_dbh_mod <- suppressWarnings(
+          brms::brm(
+            formula = dbh_cm ~ 1 + tree_height_m
+            , data = dbh_training_data %>%
+                dplyr::select(dbh_cm, tree_height_m)
+            , family = brms::brmsfamily("Gamma", link = "log")
+            , prior = c(brms::prior(gamma(0.01, 0.01), class = shape))
+            , iter = brm_iter, warmup = brm_warmup, chains = brm_chains
+            , cores = lasR::half_cores()
+            , file = paste0(normalizePath(outfolder), "/local_dbh_height_model")
+            , file_refit = "always"
+          )
+        )
+      }else{
         # dbh ~ asym * (1 - exp(-k * height))^p # Chapman-Richards non-linear formula
         # Define the non-linear Chapman-Richards formula for DBH
         dbh_formula <- brms::bf(
@@ -312,22 +345,6 @@ trees_dbh <- function(
         # plot(mod_nl_pop)
         # summary(mod_nl_pop)
 
-      }else{
-        # population model with no random effects (i.e. no group-level variation)
-        # Gamma distribution for strictly positive response variable dbh
-        local_dbh_mod <- suppressWarnings(
-          brms::brm(
-            formula = dbh_cm ~ 1 + tree_height_m
-            , data = dbh_training_data %>%
-                dplyr::select(dbh_cm, tree_height_m)
-            , family = brms::brmsfamily("Gamma", link = "log")
-            , prior = c(brms::prior(gamma(0.01, 0.01), class = shape))
-            , iter = brm_iter, warmup = brm_warmup, chains = brm_chains
-            , cores = lasR::half_cores()
-            , file = paste0(normalizePath(outfolder), "/local_dbh_height_model")
-            , file_refit = "always"
-          )
-        )
       }
       ###__________________________________________________________###
       ### use local model to make predictions
@@ -640,7 +657,10 @@ trees_dbh <- function(
       )
       # plot(mod_nl_pop)
       # summary(mod_nl_pop)
-    }else if(stringr::str_squish( tolower(dbh_model_regional) )=="lin"){
+    }else if(
+      stringr::str_squish( tolower(dbh_model_regional) )=="lin" ||
+      stringr::str_squish( tolower(dbh_model_regional) )=="linear"
+    ){
       # population model with no random effects (i.e. no group-level variation)
       # Gamma distribution for strictly positive response variable dbh
       mod_nl_pop <- suppressWarnings(
