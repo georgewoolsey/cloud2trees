@@ -17,21 +17,24 @@
 #'
 #' @param tree_list data.frame. A data frame with the columns `treeID`, `tree_x`, `tree_y`, and `tree_height_m`.
 #' If an `sf` class object with POINT geometry (see [sf::st_geometry_type()]), the program will use the data "as-is" and only require the `treeID` and `tree_height_m` columns.
-#' @param crs string. A crs string as returned from [sf::st_crs()] or the EPSG code of the x,y coordinates.
+#' @param crs character. A crs string as returned from [sf::st_crs()] or the EPSG code of the x,y coordinates.
 #' Defaults to the crs of the `tree_list` data if of class "sf".
 #' @param study_boundary sf. The boundary of the study are to define the area of the regional model.
 #' If no boundary given, regional model will be built from location of trees in the tree list.
 #' @param dbh_model `r lifecycle::badge("deprecated")` Use the `dbh_model_regional` or `dbh_model_local` argument instead.
-#' @param dbh_model_regional string. Set the model to use for regional dbh-height allometry based on FIA tree measurements.
-#' Can be "cr" for the Chapman-Richards formula (default) or "power" for power function
-#' @param dbh_model_local string. Set the model to use for local dbh-height allometry based on provided DBH training data in `treels_dbh_locations`.
-#' Can be "rf" for random forest or "lin" for linear
-#' @param treels_dbh_locations sf. Return from [treels_stem_dbh()].
+#' @param dbh_model_regional character. The model form used for regional DBH-height allometry based on TreeMap FIA training data.
+#' Can be `"cr"` for the Chapman-Richards formula (default) or `"power"` for a power function.
+#' @param dbh_model_local character. The model form used for local DBH-height allometry based on user-supplied training data in `dbh_training_data` or `treels_dbh_locations`.
+#' Can be `"rf"` for random forest or `"lin"` for linear regression.
+#' @param dbh_training_data data.frame. Optional user-supplied training data (e.g., field-measured trees) containing paired tree height (`tree_height_m`) and diameter at breast height (`dbh_cm`) measurements.
+#' If provided, local DBH-height allometric models will be fit using these observations to predict DBH for `tree_list` instead of relying on the regional FIA model or the data provided in `treels_dbh_locations`.
+#' @param treels_dbh_locations sf. Optional return from [treels_stem_dbh()].
 #' Must also provide crown polygons (as returned from [raster2trees()]) in the `tree_list` data as an `sf` class object with POLYGON geometry (see [sf::st_geometry_type()])
-#' If a valid file is provided, will make DBH predictions based on this training data instead of from the regional model from the FIA data
-#' @param boundary_buffer numeric. Set the buffer (m) for the study area boundary to filter the FIA plot data based on TreeMap
-#' @param input_treemap_dir directory where Treemap 2016 exists. Use [get_treemap()] first.
-#' @param outfolder string. The path of a folder to write the model data to
+#' If a valid file is provided, will make DBH predictions based on this training data instead of from the regional model from the FIA data.
+#' Data in `dbh_training_data` takes precedence over the `treels_dbh_locations` data.
+#' @param boundary_buffer numeric. The buffer distance (m) applied to `study_boundary` when filtering regional FIA plot data from TreeMap.
+#' @param input_treemap_dir character. Directory path where the TreeMap raster dataset is stored. Run [get_treemap()] first if not already downloaded.
+#' @param outfolder character. The directory path where the fitted model objects and diagnostic outputs will be written.
 #'
 #' @references
 #' * [https://doi.org/10.2737/RDS-2025-0032](https://doi.org/10.2737/RDS-2025-0032)
@@ -95,12 +98,19 @@ trees_dbh <- function(
   , crs = NA
   , study_boundary = NA
   , dbh_model_regional = "cr" # "power"
-  , dbh_model_local = "lin"
+  , dbh_model_local = "cr"
+  , dbh_training_data = NA
   , treels_dbh_locations = NA
   , boundary_buffer = 50
   , input_treemap_dir = NULL
   , outfolder = tempdir()
 ){
+  ####################################################################
+  # set brms::brm settings. could move these to parameters
+  ####################################################################
+    brm_iter <- 6000
+    brm_warmup <- 3000
+    brm_chains <- 4
   ####################################################################
   # check deprecated parameters
   ####################################################################
@@ -110,31 +120,18 @@ trees_dbh <- function(
           "`dbh_model` deprecated. Use the `dbh_model_regional` or `dbh_model_local` argument instead."
         )
     }
-  ####################################################################
-  # check external data
-  ####################################################################
-    # find external data
-    find_ext_data_ans <- find_ext_data(
-      input_treemap_dir = input_treemap_dir
-    )
-    # if can't find external treemap data
-    if(is.null(find_ext_data_ans$treemap_dir)){
-      stop(paste0(
-        "Treemap data has not been downloaded to package contents. Use `get_treemap()` first."
-        , "\nIf you supplied a value to the `input_treemap_dir` parameter check that directory for data."
-      ))
-    }
-
-    #treemap files
-    treemap_data_finder_ans <- treemap_data_finder(find_ext_data_ans$treemap_dir)
-    # treemap_data_finder_ans$which_treemap
-    # treemap_data_finder_ans$treemap_trees
-    # treemap_data_finder_ans$treemap_rast
-
 
   ##################################
   # ensure that tree height data exists
   ##################################
+  safe_cols_set_height <- purrr::safely(cols_set_height)
+  tree_list <- safe_cols_set_height(tree_list)
+  if(is.null(tree_list$error)){
+    tree_list <- tree_list$result
+  }else{
+    stop(paste("Problem with the `tree_list`:\n    ", tree_list$error))
+  }
+
   f <- tree_list %>% names() %>% dplyr::coalesce("") # leaving in case anything below looks for this
   if(
     !(stringr::str_equal(f, "tree_height_m") %>% any())
@@ -144,8 +141,7 @@ trees_dbh <- function(
       , "\nRename the height column if it exists and ensure it is in meters."
     ))
   }
-  tree_list <- tree_list %>%
-    dplyr::mutate(tree_height_m = as.numeric(tree_height_m))
+
   # check all blank height
   if(
     all(is.na(tree_list$tree_height_m))
@@ -157,38 +153,48 @@ trees_dbh <- function(
       , "\n   height is required to estimate DBH."
     ))
   }
-  ##################################
-  # convert to spatial points data
-  ##################################
-  tree_tops <- check_spatial_points(tree_list, crs)
-  if(sf::st_crs(tree_tops) %>% is.na()){
-    stop(paste0(
-      "Cannot make regional DBH-Height model with blank CRS."
-      , "\n  ensure that the `tree_list` data has a CRS"
-    ))
-  }
-  # get rid of columns we'll create
-    tree_tops <- tree_tops %>%
-      # throw in hey_xxxxxxxxxx to test it works if we include non-existant columns
-      dplyr::select( -dplyr::any_of(c(
-        "hey_xxxxxxxxxx"
-        , "fia_est_dbh_cm"
-        , "fia_est_dbh_cm_lower"
-        , "fia_est_dbh_cm_upper"
-        , "dbh_cm"
-        , "is_training_data"
-        , "dbh_m"
-        , "radius_m"
-        , "basal_area_m2"
-        , "basal_area_ft2"
-        , "ptcld_extracted_dbh_cm"
-        , "ptcld_predicted_dbh_cm"
-      )))
 
+  # get rid of columns we'll create
+  tree_list <- tree_list %>%
+    # throw in hey_xxxxxxxxxx to test it works if we include non-existant columns
+    dplyr::select( -dplyr::any_of(c(
+      "hey_xxxxxxxxxx"
+      , names(get_blank_trees_dbh_return())
+    )))
   ##################################
+  # check for dbh_training_data -or-
   # check for treels_dbh_locations
   ##################################
-  if(dplyr::coalesce(nrow(treels_dbh_locations),0)>0){
+  if(
+    inherits(dbh_training_data,"data.frame") &&
+    dplyr::coalesce(nrow(dbh_training_data),0)>0
+  ){
+    # check it
+    # height
+    dbh_training_data <- safe_cols_set_height(dbh_training_data)
+    if(is.null(dbh_training_data$error)){
+      dbh_training_data <- dbh_training_data$result
+    }else{
+      stop(paste("Problem with the `dbh_training_data`:\n    ", dbh_training_data$error))
+    }
+    # dbh
+    safe_cols_set_dbh <- purrr::safely(cols_set_dbh)
+    dbh_training_data <- safe_cols_set_dbh(dbh_training_data)
+    if(is.null(dbh_training_data$error)){
+      dbh_training_data <- dbh_training_data$result
+    }else{
+      stop(paste("Problem with the `dbh_training_data`:\n    ", dbh_training_data$error))
+    }
+
+    # must have non-missing data for modelling
+    dbh_training_data <- dbh_training_data %>%
+      dplyr::filter(
+        !is.na(tree_height_m)
+        & !is.na(dbh_cm)
+        & tree_height_m>0
+        & dbh_cm>0
+      )
+  }else if(dplyr::coalesce(nrow(treels_dbh_locations),0)>0){
     # check crown polygon data
     if( !(sf::st_is(tree_list, type = c("POLYGON", "MULTIPOLYGON")) %>% all()) ){
       stop(paste0(
@@ -211,7 +217,7 @@ trees_dbh <- function(
       ))
     }
     # check treels_dbh_locations
-    if( !(names(treels_dbh_locations) %>% stringr::str_equal("dbh_cm") %>% any()) ){
+    if( !any( stringr::str_equal(names(treels_dbh_locations), "dbh_cm") ) ){
       stop(paste0(
         "`treels_dbh_locations` data must have a column titled `dbh_cm` with numeric DBH values in cm."
         , "\nSee data returned from [treels_stem_dbh()] which is the intended data to pass to `treels_dbh_locations`"
@@ -219,42 +225,238 @@ trees_dbh <- function(
     }
   }
 
-  ##################################
-  # define study boundary
-  ##################################
-  if(inherits(study_boundary, "sf") || inherits(study_boundary, "sfc")){
-    buff <- study_boundary %>%
-      sf::st_union() %>%
-      sf::st_as_sf() %>%
-      sf::st_transform(sf::st_crs(tree_tops)) %>%
-      sf::st_buffer(boundary_buffer)
-  }else{
-    buff <- tree_tops %>%
-      sf::st_bbox() %>%
-      sf::st_as_sfc() %>%
-      sf::st_buffer(boundary_buffer)
-  }
-  #check trees vs boundary
-  nintersect <- suppressWarnings(
-    tree_tops %>% sf::st_intersection(buff) %>% nrow() %>% dplyr::coalesce(0)
-  )
-  if(nintersect==0){
-    stop(paste0(
-      "No trees in `tree_list` are within the `study_boundary`. DBH not estimated.\n"
-      , " .... Check your data locations. If confident in tree locations, leave `study_boundary` as NA"
-    ))
-  }
+  ####################################################################
+  # Model DBH using `dbh_training_data`
+  # if successful using `dbh_training_data`, then no regional model
+  # is calculated
+  ####################################################################
+    if(
+      dplyr::coalesce(nrow(dbh_training_data),0)>10
+    ){
+      # get rid of columns we'll create
+      tree_list <- tree_list %>%
+        # throw in hey_xxxxxxxxxx to test it works if we include non-existant columns
+        dplyr::select( -dplyr::any_of(c(
+          "hey_xxxxxxxxxx"
+          , "dbh_cm"
+          , "local_est_dbh_cm_lower"
+          , "local_est_dbh_cm_upper"
+        )))
+      ###__________________________________________________________###
+      ### Build local model to estimate dbh from height
+      ###__________________________________________________________###
+      if(stringr::str_squish( tolower(dbh_model_local) ) == "rf"){
+        # go for at least 55% of training data sampled
+        # it's just that the individual model fits will be smaller
+        max_n_training <- 20000
+        ntimes_temp <- ((nrow(dbh_training_data)*0.55)/max_n_training) %>%
+          ceiling() %>%
+          max(3) %>%
+          min(50)
+        # estimate
+        local_dbh_mod <- rf_subsample_and_model_n_times(
+          predictors = dbh_training_data %>% dplyr::select(tree_height_m)
+          , response = dbh_training_data$dbh_cm
+          , mod_n_subsample = max_n_training
+          , mod_n_times = ntimes_temp
+        )
+        # write just the first model
+        if(
+          !is.null(local_dbh_mod)
+          && length(local_dbh_mod)>0
+        ){
+          saveRDS(local_dbh_mod[[1]], file = file.path(normalizePath(outfolder), "local_dbh_height_model.rds"))
+        }
+      }else if(stringr::str_squish( tolower(dbh_model_local) ) == "cr"){
+        # dbh ~ asym * (1 - exp(-k * height))^p # Chapman-Richards non-linear formula
+        # Define the non-linear Chapman-Richards formula for DBH
+        dbh_formula <- brms::bf(
+          dbh_cm ~ asym * (1 - exp(-k * tree_height_m))^p
+          , asym ~ 1
+          , k ~ 1
+          , p ~ 1
+          , nl = TRUE
+        )
+
+        # Define Priors
+        # Note: Since we are using lognormal, the parameters asym, k, and p are
+        # still interpreted on the original scale of the tree (e.g., inches or cm).
+        dbh_priors <- c(
+          # Asymptote: The max diameter. Adjust based on your units (e.g., inches vs cm).
+          brms::prior(normal(60, 20), nlpar = "asym", lb = 0)
+          # k: The rate of approach to the asymptote. Usually a small decimal.
+          , brms::prior(normal(0.05, 0.02), nlpar = "k", lb = 0)
+          # p: The shape parameter. p > 1 creates the initial acceleration.
+          , brms::prior(normal(2, 0.5), nlpar = "p", lb = 0)
+        )
+
+        # non-linear model form with lognormal distribution for strictly positive response variable dbh
+          # the lognormal family is appropriate for allometric data since
+          # as trees get larger, the variance in their diameter typically increases.
+          # the lognormal distribution naturally accounts for this because it assumes the
+          # error is multiplicative rather than additive, and it ensures that predicted DBH values are always strictly positive.
+        local_dbh_mod <- suppressWarnings(
+          brms::brm(
+            formula = dbh_formula
+            , data = dbh_training_data %>%
+              dplyr::select(dbh_cm, tree_height_m)
+            , prior = dbh_priors
+            , family = brms::lognormal()
+            , iter = brm_iter, warmup = brm_warmup, chains = brm_chains
+            , cores = lasR::half_cores()
+            , file = paste0(normalizePath(outfolder), "/local_dbh_height_model")
+            , file_refit = "always"
+            , control = list(adapt_delta = 0.98)
+          )
+        )
+        # plot(mod_nl_pop)
+        # summary(mod_nl_pop)
+
+      }else{
+        # population model with no random effects (i.e. no group-level variation)
+        # Gamma distribution for strictly positive response variable dbh
+        local_dbh_mod <- suppressWarnings(
+          brms::brm(
+            formula = dbh_cm ~ 1 + tree_height_m
+            , data = dbh_training_data %>%
+                dplyr::select(dbh_cm, tree_height_m)
+            , family = brms::brmsfamily("Gamma", link = "log")
+            , prior = c(brms::prior(gamma(0.01, 0.01), class = shape))
+            , iter = brm_iter, warmup = brm_warmup, chains = brm_chains
+            , cores = lasR::half_cores()
+            , file = paste0(normalizePath(outfolder), "/local_dbh_height_model")
+            , file_refit = "always"
+          )
+        )
+      }
+      ###__________________________________________________________###
+      ### use local model to make predictions
+      ###__________________________________________________________###
+      # data to predict
+      predict_df <- tree_list %>%
+        sf::st_drop_geometry() %>%
+        dplyr::select(tree_height_m)
+      # which model?
+      if(
+        inherits(local_dbh_mod[[1]],"randomForest")
+      ){
+        # get predicted values
+        predicted_temp <- rf_model_avg_predictions(mod_list = local_dbh_mod, predict_df = predict_df)
+        # attach back to data
+        tree_list <- tree_list %>%
+          dplyr::mutate(
+            dbh_cm = predicted_temp$predicted
+            , local_est_dbh_cm_lower = as.numeric(NA)
+            , local_est_dbh_cm_upper = as.numeric(NA)
+          )
+      }else{ # this will be the "brmsfit" model
+        # get predicted values
+        predicted_temp <- predict(
+            local_dbh_mod
+            , newdata = predict_df
+            , probs = c(.05, .95)
+          ) %>%
+          dplyr::as_tibble() %>%
+          dplyr::rename(
+            lower_b = 3, upper_b = 4
+          ) %>%
+          dplyr::rename_with(tolower) %>%
+          dplyr::select(-c(est.error)) %>%
+          dplyr::rename(
+            dbh_cm = estimate
+            , local_est_dbh_cm_lower = lower_b
+            , local_est_dbh_cm_upper = upper_b
+          )
+        # attach back to data
+        tree_list <- tree_list %>%
+          dplyr::bind_cols(predicted_temp)
+      }
+      ###__________________________________________________________###
+      ### return predictions
+      ###__________________________________________________________###
+      return(prep_trees_dbh_return(tree_list, local_only = T))
+    }else if(
+      inherits(dbh_training_data,"data.frame")
+    ){ # if(nrow(dbh_training_data)>10)
+      message(paste0(
+        "Insufficient data to estimate DBH using trees provided in `dbh_training_data`..."
+        , "\nReturning tree list with DBH estimates using FIA data instead."
+      ))
+    }
 
   ####################################################################
   # DBH prediction using FIA data
   ####################################################################
+    ##################################
+    # convert to spatial points data
+    ##################################
+    safe_check_spatial_points <- purrr::safely(check_spatial_points)
+    tree_tops <- safe_check_spatial_points(tree_list, crs)
+
+    if(is.null(tree_tops$error)){
+      tree_tops <- tree_tops$result
+    }else{
+      stop(paste("Problem with the `tree_list` which is required to be spatial to estimate regional DBH-Height model:\n    ", tree_tops$error))
+    }
+
+    if(sf::st_crs(tree_tops) %>% is.na()){
+      stop(paste0(
+        "Cannot make regional DBH-Height model with blank CRS."
+        , "\n  ensure that the `tree_list` data has a CRS"
+      ))
+    }
+    ####################################################################
+    # check external data
+    ####################################################################
+      # find external data
+      find_ext_data_ans <- find_ext_data(
+        input_treemap_dir = input_treemap_dir
+      )
+      # if can't find external treemap data
+      if(is.null(find_ext_data_ans$treemap_dir)){
+        stop(paste0(
+          "Treemap data has not been downloaded to package contents. Use `get_treemap()` first."
+          , "\nIf you supplied a value to the `input_treemap_dir` parameter check that directory for data."
+        ))
+      }
+
+      #treemap files
+      treemap_data_finder_ans <- treemap_data_finder(find_ext_data_ans$treemap_dir)
+      # treemap_data_finder_ans$which_treemap
+      # treemap_data_finder_ans$treemap_trees
+      # treemap_data_finder_ans$treemap_rast
+
+    ##################################
+    # define study boundary
+    ##################################
+    if(inherits(study_boundary, "sf") || inherits(study_boundary, "sfc")){
+      buff <- study_boundary %>%
+        sf::st_union() %>%
+        sf::st_as_sf() %>%
+        sf::st_transform(sf::st_crs(tree_tops)) %>%
+        sf::st_buffer(boundary_buffer)
+    }else{
+      buff <- tree_tops %>%
+        sf::st_bbox() %>%
+        sf::st_as_sfc() %>%
+        sf::st_buffer(boundary_buffer)
+    }
+    #check trees vs boundary
+    nintersect <- suppressWarnings(
+      tree_tops %>% sf::st_intersection(buff) %>% nrow() %>% dplyr::coalesce(0)
+    )
+    if(nintersect==0){
+      stop(paste0(
+        "No trees in `tree_list` are within the `study_boundary`. DBH not estimated.\n"
+        , " .... Check your data locations. If confident in tree locations, leave `study_boundary` as NA"
+      ))
+    }
     ###__________________________________________________###
     ### read in FIA data ###
     ###__________________________________________________###
     # can't make regional model if crs is blank
     proj_crs <- sf::st_crs(buff)$epsg
-    proj_crs <- paste0("epsg:",tolower(proj_crs))
-    if(proj_crs=="epsg:na"){
+    if(is.na(proj_crs) || tolower(proj_crs)=="na"){
       stop(paste0(
         "Cannot make regional DBH-Height model with blank CRS."
         , "\nIf provided data in `study_boundary` ensure that it has a CRS"
@@ -430,7 +632,7 @@ trees_dbh <- function(
           , data = treemap_trees_df
           , prior = dbh_priors
           , family = brms::brmsfamily("Gamma")
-          , iter = 6000, warmup = 3000, chains = 4
+          , iter = brm_iter, warmup = brm_warmup, chains = brm_chains
           , cores = lasR::half_cores()
           , file = paste0(normalizePath(outfolder), "/regional_dbh_height_model")
           , file_refit = "always"
@@ -438,6 +640,22 @@ trees_dbh <- function(
       )
       # plot(mod_nl_pop)
       # summary(mod_nl_pop)
+    }else if(stringr::str_squish( tolower(dbh_model_regional) )=="lin"){
+      # population model with no random effects (i.e. no group-level variation)
+      # Gamma distribution for strictly positive response variable dbh
+      mod_nl_pop <- suppressWarnings(
+        brms::brm(
+          formula = dbh_cm|weights(tree_weight) ~ 1 + tree_height_m
+          , data = treemap_trees_df %>%
+              dplyr::select(dbh_cm, tree_height_m, tree_weight)
+          , family = brms::brmsfamily("Gamma", link = "log")
+          , prior = c(brms::prior(gamma(0.01, 0.01), class = shape))
+          , iter = brm_iter, warmup = brm_warmup, chains = brm_chains
+          , cores = lasR::half_cores()
+          , file = paste0(normalizePath(outfolder), "/regional_dbh_height_model")
+          , file_refit = "always"
+        )
+      )
     }else{
       # dbh ~ asym * (1 - exp(-k * height))^p # Chapman-Richards non-linear formula
       # Define the non-linear Chapman-Richards formula for DBH
@@ -472,7 +690,7 @@ trees_dbh <- function(
           , data = treemap_trees_df
           , prior = dbh_priors
           , family = brms::lognormal()
-          , iter = 6000, warmup = 3000, chains = 4
+          , iter = brm_iter, warmup = brm_warmup, chains = brm_chains
           , cores = lasR::half_cores()
           , file = paste0(normalizePath(outfolder), "/regional_dbh_height_model")
           , file_refit = "always"
@@ -608,8 +826,8 @@ trees_dbh <- function(
         )
       )
       if(
-        max(grepl("tree_x", names(crowns_sf_joined_stems_temp)))==0
-        | max(grepl("tree_y", names(crowns_sf_joined_stems_temp)))==0
+        !any(stringr::str_equal(names(crowns_sf_joined_stems_temp), "tree_x"))
+        || !any(stringr::str_equal(names(crowns_sf_joined_stems_temp), "tree_y"))
       ){ # doesn't contain x,y
         tree_tops <- crowns_sf_joined_stems_temp %>%
           sf::st_centroid() %>%
@@ -646,7 +864,7 @@ trees_dbh <- function(
         # crowns_sf_joined_stems_temp %>% dplyr::filter(!is.na(stem_dbh_cm)) %>% nrow()
 
       ### build training data set by filtering stems
-        dbh_training_data_temp <- crowns_sf_joined_stems_temp %>%
+        treels_training_data_temp <- crowns_sf_joined_stems_temp %>%
           sf::st_drop_geometry() %>%
           dplyr::filter(
             !is.na(stem_dbh_cm)
@@ -654,9 +872,9 @@ trees_dbh <- function(
             & stem_dbh_cm >= fia_est_dbh_cm_lower
             & stem_dbh_cm <= fia_est_dbh_cm_upper
           )
-        if(nrow(dbh_training_data_temp)>0){
+        if(nrow(treels_training_data_temp)>0){
           # filter it again
-          dbh_training_data_temp <- dbh_training_data_temp %>%
+          treels_training_data_temp <- treels_training_data_temp %>%
             dplyr::group_by(treeID) %>%
             # select the minimum difference to regional dbh estimate
             dplyr::filter(
@@ -680,19 +898,19 @@ trees_dbh <- function(
             ))
         }
       ###__________________________________________________________###
-      ### Build regional model to estimate missing DBHs using SfM DBHs
+      ### Build local model to estimate missing DBHs using SfM DBHs
       ###__________________________________________________________###
       # Use the SfM-detected stems remaining after the filtering workflow
       # for the local DBH to height allometric relationship model.
-        if(nrow(dbh_training_data_temp)>10){
+        if(nrow(treels_training_data_temp)>10){
           if(stringr::str_squish( tolower(dbh_model_local) ) == "rf"){
             # set random seed
             set.seed(21)
 
             ### tuning RF model
               # predictors and response to pass to randomForest functions
-              predictors <- dbh_training_data_temp %>% dplyr::select(-c(treeID,stem_dbh_cm))
-              response <- dbh_training_data_temp$stem_dbh_cm
+              predictors <- treels_training_data_temp %>% dplyr::select(-c(treeID,stem_dbh_cm))
+              response <- treels_training_data_temp$stem_dbh_cm
 
               # implements steps to mitigate very long run-times when tuning random forests models
               optimal_mtry <- rf_tune_subsample(
@@ -722,19 +940,64 @@ trees_dbh <- function(
 
             ## Estimated versus observed DBH
             # data.frame(
-            #   dbh_training_data_temp
+            #   treels_training_data_temp
             #   , predicted = stem_prediction_model$predicted
             # ) %>%
             # ggplot() +
             #   geom_abline() +
             #   geom_point(mapping = aes(x = stem_dbh_cm, y = predicted)) +
-            #   scale_x_continuous(limits = c(0,max(dbh_training_data_temp$stem_dbh_cm)*1.05)) +
-            #   scale_y_continuous(limits = c(0,max(dbh_training_data_temp$stem_dbh_cm)*1.05)) +
+            #   scale_x_continuous(limits = c(0,max(treels_training_data_temp$stem_dbh_cm)*1.05)) +
+            #   scale_y_continuous(limits = c(0,max(treels_training_data_temp$stem_dbh_cm)*1.05)) +
             #   labs(
             #     x = "SfM DBH (cm)"
             #     , y = "Predicted DBH (cm) by RF"
             #   ) +
             #   theme_light()
+
+          }else if(stringr::str_squish( tolower(dbh_model_local) ) == "cr"){
+            # dbh ~ asym * (1 - exp(-k * height))^p # Chapman-Richards non-linear formula
+            # Define the non-linear Chapman-Richards formula for DBH
+            dbh_formula <- brms::bf(
+              stem_dbh_cm ~ asym * (1 - exp(-k * tree_height_m))^p
+              , asym ~ 1
+              , k ~ 1
+              , p ~ 1
+              , nl = TRUE
+            )
+
+            # Define Priors
+            # Note: Since we are using lognormal, the parameters asym, k, and p are
+            # still interpreted on the original scale of the tree (e.g., inches or cm).
+            dbh_priors <- c(
+              # Asymptote: The max diameter. Adjust based on your units (e.g., inches vs cm).
+              brms::prior(normal(60, 20), nlpar = "asym", lb = 0)
+              # k: The rate of approach to the asymptote. Usually a small decimal.
+              , brms::prior(normal(0.05, 0.02), nlpar = "k", lb = 0)
+              # p: The shape parameter. p > 1 creates the initial acceleration.
+              , brms::prior(normal(2, 0.5), nlpar = "p", lb = 0)
+            )
+
+            # non-linear model form with lognormal distribution for strictly positive response variable dbh
+              # the lognormal family is appropriate for allometric data since
+              # as trees get larger, the variance in their diameter typically increases.
+              # the lognormal distribution naturally accounts for this because it assumes the
+              # error is multiplicative rather than additive, and it ensures that predicted DBH values are always strictly positive.
+            stem_prediction_model <- suppressWarnings(
+              brms::brm(
+                formula = dbh_formula
+                , data = treels_training_data_temp %>%
+                  dplyr::select(stem_dbh_cm, tree_height_m)
+                , prior = dbh_priors
+                , family = brms::lognormal()
+                , iter = brm_iter, warmup = brm_warmup, chains = brm_chains
+                , cores = lasR::half_cores()
+                , file = paste0(normalizePath(outfolder), "/local_dbh_height_model")
+                , file_refit = "always"
+                , control = list(adapt_delta = 0.98)
+              )
+            )
+            # plot(mod_nl_pop)
+            # summary(mod_nl_pop)
 
           }else{
             # population model with no random effects (i.e. no group-level variation)
@@ -742,11 +1005,11 @@ trees_dbh <- function(
             stem_prediction_model <- suppressWarnings(
               brms::brm(
                 formula = stem_dbh_cm ~ 1 + tree_height_m
-                , data = dbh_training_data_temp %>%
+                , data = treels_training_data_temp %>%
                     dplyr::select(stem_dbh_cm, tree_height_m)
                 , family = brms::brmsfamily("Gamma", link = "log")
                 , prior = c(brms::prior(gamma(0.01, 0.01), class = shape))
-                , iter = 4000, warmup = 2000, chains = 4
+                , iter = 4000, warmup = 2000, chains = brm_chains
                 , cores = lasR::half_cores()
                 , file = paste0(normalizePath(outfolder), "/local_dbh_height_model")
                 , file_refit = "always"
@@ -759,12 +1022,12 @@ trees_dbh <- function(
             crowns_sf_predict_only_temp <- tree_list %>%
               sf::st_drop_geometry() %>%
               dplyr::anti_join(
-                dbh_training_data_temp %>%
+                treels_training_data_temp %>%
                   dplyr::select(treeID)
                 , by = dplyr::join_by("treeID")
               ) %>%
               dplyr::select(
-                dbh_training_data_temp %>% dplyr::select(-c(stem_dbh_cm)) %>% names()
+                treels_training_data_temp %>% dplyr::select(-c(stem_dbh_cm)) %>% names()
               )
             # str(crowns_sf_predict_only_temp)
 
@@ -782,7 +1045,7 @@ trees_dbh <- function(
             tree_tops <- tree_tops %>%
               # join training data
               dplyr::left_join(
-                dbh_training_data_temp %>%
+                treels_training_data_temp %>%
                   dplyr::mutate(is_training_data = T) %>%
                   dplyr::select(treeID, is_training_data, stem_dbh_cm)
                 , by = dplyr::join_by("treeID")
@@ -801,7 +1064,7 @@ trees_dbh <- function(
                 is_training_data = dplyr::coalesce(is_training_data,F)
                 , dbh_cm = dplyr::coalesce(stem_dbh_cm, predicted_dbh_cm, fia_est_dbh_cm)
               )
-      }else{ # if(nrow(dbh_training_data_temp)>10)
+      }else{ # if(nrow(treels_training_data_temp)>10)
         message(paste0(
           "Insufficient data to estimate DBH using trees provided in `treels_dbh_locations`..."
           , "\nReturning tree list with DBH estimates using FIA data instead."
@@ -809,27 +1072,12 @@ trees_dbh <- function(
       }
     } # end if treels_dbh_locations has data
 
-  # fill in missing data if didn't go in to predict local dbh model
-  if(max(grepl("is_training_data", names(tree_tops)))==0){
-    tree_tops <- tree_tops %>%
-      dplyr::mutate(
-        is_training_data = F
-        , stem_dbh_cm = as.numeric(NA)
-        , predicted_dbh_cm = as.numeric(NA)
-      )
-  }
 
+  ####################################################################
   # prep final data
-    tree_tops <- tree_tops %>%
-      dplyr::mutate(
-        dbh_m = dbh_cm/100
-        , radius_m = dbh_m/2
-        , basal_area_m2 = pi * (radius_m)^2
-        , basal_area_ft2 = basal_area_m2 * 10.764
-        , ptcld_extracted_dbh_cm = stem_dbh_cm
-        , ptcld_predicted_dbh_cm = predicted_dbh_cm
-      ) %>%
-      dplyr::select(-c(stem_dbh_cm, predicted_dbh_cm))
+  ####################################################################
+  # prep final data
+    tree_tops <- prep_trees_dbh_return(df = tree_tops, local_only = F)
   # return
   if(treemap_data_finder_ans$which_treemap==2016){
     warning(paste0(
