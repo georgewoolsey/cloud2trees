@@ -1,3 +1,5 @@
+# cloud2trees 0.8.4
+
 # cloud2trees 0.8.3
 
 - Change/Fix: [TreeMap 2022](https://doi.org/10.2737/RDS-2025-0032) download link updated in `get_treemap()` to match updated link in the "Research Data Archive" (@JosephSilva19, #47).
