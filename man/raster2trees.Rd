@@ -40,7 +40,7 @@ The process also writes two \code{.gpkg} files to the \code{outfolder} directory
 and return a spatial data frame of tree crown polygons and points.
 The order of operations is:
 \itemize{
-\item Perform individual tree detection using \code{\link[lidR:locate_trees]{lidR::locate_trees()}} with the \code{\link[lidR:itd_lmf]{lidR::lmf()}} algorithm
+\item Perform individual tree detection using \code{\link[lidR:locate_trees]{lidR::locate_trees()}} with the \code{\link[lidR:lmf]{lidR::lmf()}} algorithm
 \item Delineate tree crowns using \code{\link[ForestTools:mcws]{ForestTools::mcws()}}
 }
 

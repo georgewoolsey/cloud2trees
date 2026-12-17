@@ -27,7 +27,9 @@ cloud2trees
   List](#estimate-tree-biomass-for-a-tree-list)
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
+
 <!-- badges: start -->
+
 <!-- badges: end -->
 
 <img src="man/figures/Graphical_Abstract.jpg" alt="cloud2trees graphical abstract">
@@ -165,13 +167,13 @@ A spatial data frame with tree crown polygons is returned.
 ``` r
 # there are tree crowns
 cloud2trees_ans$crowns_sf %>% dplyr::glimpse()
-#> Rows: 340
+#> Rows: 344
 #> Columns: 27
 #> $ treeID                    <chr> "1_481294.4_3813010.9", "2_481312.9_3813010.…
-#> $ tree_height_m             <dbl> 15.85, 13.44, 22.07, 22.93, 24.43, 22.23, 11…
-#> $ tree_x                    <dbl> 481294.4, 481312.9, 481325.1, 481335.9, 4812…
+#> $ tree_height_m             <dbl> 15.85, 13.44, 22.07, 22.48, 22.92, 24.41, 22…
+#> $ tree_x                    <dbl> 481294.4, 481312.9, 481325.1, 481333.4, 4813…
 #> $ tree_y                    <dbl> 3813011, 3813011, 3813011, 3813011, 3813011,…
-#> $ crown_area_m2             <dbl> 10.8750, 6.5000, 6.3750, 27.0625, 10.1250, 1…
+#> $ crown_area_m2             <dbl> 9.9375, 5.7500, 6.4375, 11.3125, 17.0000, 10…
 #> $ geometry                  <GEOMETRY [m]> POLYGON ((481292.5 3813011,..., POL…
 #> $ fia_est_dbh_cm            <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, …
 #> $ fia_est_dbh_cm_lower      <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, …
@@ -228,11 +230,11 @@ A spatial data frame with tree top points is returned.
 ``` r
 # there are tree top points
 cloud2trees_ans$treetops_sf %>% dplyr::glimpse()
-#> Rows: 340
+#> Rows: 344
 #> Columns: 25
 #> $ treeID                    <chr> "1_481294.4_3813010.9", "2_481312.9_3813010.…
-#> $ tree_height_m             <dbl> 15.85, 13.44, 22.07, 22.93, 24.43, 22.23, 11…
-#> $ crown_area_m2             <dbl> 10.8750, 6.5000, 6.3750, 27.0625, 10.1250, 1…
+#> $ tree_height_m             <dbl> 15.85, 13.44, 22.07, 22.48, 22.92, 24.41, 22…
+#> $ crown_area_m2             <dbl> 9.9375, 5.7500, 6.4375, 11.3125, 17.0000, 10…
 #> $ fia_est_dbh_cm            <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, …
 #> $ fia_est_dbh_cm_lower      <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, …
 #> $ fia_est_dbh_cm_upper      <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, …
@@ -526,42 +528,42 @@ LANDFIRE data (`landfire_*`).
 
 ``` r
 cloud2trees_ans_c$crowns_sf %>% dplyr::glimpse()
-#> Rows: 343
+#> Rows: 346
 #> Columns: 34
 #> $ treeID                    <chr> "1_481281.4_3813010.9", "2_481294.4_3813010.…
-#> $ tree_height_m             <dbl> 22.23, 15.85, 10.06, 13.44, 22.07, 22.48, 22…
+#> $ tree_height_m             <dbl> 22.22, 15.85, 10.06, 13.44, 22.07, 22.48, 22…
 #> $ tree_x                    <dbl> 481281.4, 481294.4, 481306.4, 481312.9, 4813…
 #> $ tree_y                    <dbl> 3813011, 3813011, 3813011, 3813011, 3813011,…
-#> $ crown_area_m2             <dbl> 10.3750, 10.8125, 1.1875, 4.5625, 6.3750, 10…
-#> $ geometry                  <GEOMETRY [m]> MULTIPOLYGON (((481280.5 38..., POL…
-#> $ fia_est_dbh_cm            <dbl> 42.683651, 30.829387, 19.643197, 26.111408, …
-#> $ fia_est_dbh_cm_lower      <dbl> 28.829387, 20.887847, 13.380292, 17.618287, …
-#> $ fia_est_dbh_cm_upper      <dbl> 59.782995, 43.305663, 27.496101, 36.745086, …
-#> $ dbh_cm                    <dbl> 42.683651, 30.829387, 19.643197, 26.111408, …
+#> $ crown_area_m2             <dbl> 9.2500, 10.2500, 1.0625, 4.5000, 6.1875, 10.…
+#> $ geometry                  <GEOMETRY [m]> POLYGON ((481280.5 3813011,..., POL…
+#> $ fia_est_dbh_cm            <dbl> 42.627956, 30.719053, 19.553426, 26.039873, …
+#> $ fia_est_dbh_cm_lower      <dbl> 28.916099, 20.902464, 13.399964, 17.668432, …
+#> $ fia_est_dbh_cm_upper      <dbl> 59.524587, 43.043557, 27.483716, 36.370416, …
+#> $ dbh_cm                    <dbl> 42.627956, 30.719053, 19.553426, 26.039873, …
 #> $ is_training_data          <lgl> FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FA…
-#> $ dbh_m                     <dbl> 0.42683651, 0.30829387, 0.19643197, 0.261114…
-#> $ radius_m                  <dbl> 0.21341826, 0.15414694, 0.09821598, 0.130557…
-#> $ basal_area_m2             <dbl> 0.143091226, 0.074648255, 0.030304995, 0.053…
-#> $ basal_area_ft2            <dbl> 1.54023395, 0.80351382, 0.32620297, 0.576400…
+#> $ dbh_m                     <dbl> 0.42627956, 0.30719053, 0.19553426, 0.260398…
+#> $ radius_m                  <dbl> 0.21313978, 0.15359527, 0.09776713, 0.130199…
+#> $ basal_area_m2             <dbl> 0.142718050, 0.074114902, 0.030028635, 0.053…
+#> $ basal_area_ft2            <dbl> 1.53621709, 0.79777280, 0.32322822, 0.573246…
 #> $ ptcld_extracted_dbh_cm    <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, …
 #> $ ptcld_predicted_dbh_cm    <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, …
-#> $ tree_cbh_m                <dbl> 15.500000, 8.500000, 7.337933, 11.797820, 20…
+#> $ tree_cbh_m                <dbl> 16.500000, 8.500000, 7.231333, 11.977392, 20…
 #> $ is_training_cbh           <lgl> TRUE, TRUE, FALSE, FALSE, TRUE, TRUE, TRUE, …
 #> $ forest_type_group_code    <chr> "220", "220", "220", "220", "220", "220", "2…
 #> $ forest_type_group         <chr> "Ponderosa pine group", "Ponderosa pine grou…
 #> $ hardwood_softwood         <chr> "Softwood", "Softwood", "Softwood", "Softwoo…
 #> $ comp_trees_per_ha         <dbl> 495.0296, 742.5445, 742.5445, 990.0593, 742.…
-#> $ comp_relative_tree_height <dbl> 0.9099468, 1.0000000, 0.5804963, 1.0000000, …
+#> $ comp_relative_tree_height <dbl> 0.9102826, 1.0000000, 0.5804963, 1.0000000, …
 #> $ comp_dist_to_nearest_m    <dbl> 3.010399, 2.549510, 1.677051, 1.414214, 3.60…
-#> $ max_crown_diam_height_m   <dbl> 9.190000, 9.713060, 5.540000, 9.903510, 16.3…
-#> $ is_training_hmd           <lgl> TRUE, FALSE, TRUE, FALSE, TRUE, TRUE, TRUE, …
+#> $ max_crown_diam_height_m   <dbl> 12.066681, 10.660000, 8.490000, 7.560600, 11…
+#> $ is_training_hmd           <lgl> FALSE, TRUE, TRUE, FALSE, FALSE, FALSE, FALS…
 #> $ landfire_stand_id         <dbl> 49, 50, 50, 50, 51, 51, 51, 49, 50, 50, 51, …
-#> $ crown_dia_m               <dbl> 3.6345371, 3.7103777, 1.2296227, 2.4102190, …
-#> $ crown_length_m            <dbl> 6.7299995, 7.3500004, 2.7220671, 1.6421791, …
-#> $ crown_volume_m3           <dbl> 46.5491635, 52.9812527, 2.1549698, 4.9949614…
-#> $ landfire_tree_kg_per_m3   <dbl> 0.2163661, 0.1637108, 0.1637108, 0.1637108, …
+#> $ crown_dia_m               <dbl> 3.431831, 3.612576, 1.163107, 2.393654, 2.80…
+#> $ crown_length_m            <dbl> 5.7199993, 7.3500004, 2.8286671, 1.4626072, …
+#> $ crown_volume_m3           <dbl> 35.2733291, 50.2250026, 2.0036392, 4.3878215…
+#> $ landfire_tree_kg_per_m3   <dbl> 0.2198026, 0.1662906, 0.1662906, 0.1662906, …
 #> $ landfire_stand_kg_per_m3  <dbl> 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.…
-#> $ landfire_crown_biomass_kg <dbl> 10.07166089, 8.67360492, 0.35279189, 0.81772…
+#> $ landfire_crown_biomass_kg <dbl> 7.75317088, 8.35194408, 0.33318629, 0.729653…
 ```
 
 Remember, we also changed the `ws` parameter used to detect the local
@@ -575,7 +577,7 @@ paste(
   , "|| Custom trees extracted:"
   , cloud2trees_ans_c$crowns_sf %>% nrow()
 )
-#> [1] "Default trees extracted: 340 || Custom trees extracted: 343"
+#> [1] "Default trees extracted: 344 || Custom trees extracted: 346"
 ```
 
 Let’s look at the relationship between tree height and tree DBH
@@ -678,7 +680,7 @@ cloud2trees_ans_c$treetops_sf %>%
 #> # A tibble: 1 × 3
 #>   forest_type_group_code forest_type_group        n
 #>   <chr>                  <chr>                <int>
-#> 1 220                    Ponderosa pine group   343
+#> 1 220                    Ponderosa pine group   346
 ```
 
 ## `cloud2trees()` outputs
@@ -717,22 +719,22 @@ list.files( cloud2trees_delivery_dir )
 
 here is a description of each of those files:
 
-| File Name                                   | File Type            | Description                                                                                                  |
-|---------------------------------------------|----------------------|--------------------------------------------------------------------------------------------------------------|
-| cbh_height_model_estimates.rds              | R Data Serialization | saved R object of random forest model predicting tree crown base height                                      |
-| chm_0.25m_tif                               | GeoTif               | canopy height model derived at user-defined resolution                                                       |
-| dtm_1m.tif                                  | GeoTif               | digital terrain model derived at user-defined resolution                                                     |
-| fia_foresttype_raster.tif                   | GeoTif               | 30 m resolution raster of predicted forest type                                                              |
-| final_detected_crowns.gpkg                  | Geopackage           | polygons of individual tree crowns with appended tree level attributes                                       |
-| final_detected_tree_tops.gpkg               | Geopackage           | tree top point locations of individual trees with appended tree level attributes                             |
-| hmd_height_model_estimates.rds              | R Data Serialization | saved R object of random forest model predicting tree height to max crown diameter                           |
-| processed_tracking_data.csv                 | CSV                  | summary table of data processing time for each step from DTM/CHM generation through modeling tree parameters |
-| raw_las_ctg_info.gpkg                       | Geopackage           | polygon of point cloud tiles tiles used in data processing                                                   |
-| regional_dbh_height_model.rds               | R Data Serialization | saved R object of polynomial regression to predict tree diameter at breast height                            |
-| regional_dbh_height_model_estimates.csv     | CSV                  | table of predicted coefficient values of polynomial regression to predict tree diameter at breast height     |
-| regional_dbh_height_model_predictions.csv   | CSV                  | predicted diameter at breast height from polynomial regression at 0.1 m height increments                    |
-| regional_dbh_height_model_training_data.csv | CSV                  | table of TreeMap tree data used to train diameter at breast height prediction model                          |
-| stand_cell_data_landfire.csv                | CSV                  | table of parameters used to convert LANDFIRE CBD to tree-level crown bulk density                            |
+| File Name | File Type | Description |
+|----|----|----|
+| cbh_height_model_estimates.rds | R Data Serialization | saved R object of random forest model predicting tree crown base height |
+| chm_0.25m_tif | GeoTif | canopy height model derived at user-defined resolution |
+| dtm_1m.tif | GeoTif | digital terrain model derived at user-defined resolution |
+| fia_foresttype_raster.tif | GeoTif | 30 m resolution raster of predicted forest type |
+| final_detected_crowns.gpkg | Geopackage | polygons of individual tree crowns with appended tree level attributes |
+| final_detected_tree_tops.gpkg | Geopackage | tree top point locations of individual trees with appended tree level attributes |
+| hmd_height_model_estimates.rds | R Data Serialization | saved R object of random forest model predicting tree height to max crown diameter |
+| processed_tracking_data.csv | CSV | summary table of data processing time for each step from DTM/CHM generation through modeling tree parameters |
+| raw_las_ctg_info.gpkg | Geopackage | polygon of point cloud tiles tiles used in data processing |
+| regional_dbh_height_model.rds | R Data Serialization | saved R object of polynomial regression to predict tree diameter at breast height |
+| regional_dbh_height_model_estimates.csv | CSV | table of predicted coefficient values of polynomial regression to predict tree diameter at breast height |
+| regional_dbh_height_model_predictions.csv | CSV | predicted diameter at breast height from polynomial regression at 0.1 m height increments |
+| regional_dbh_height_model_training_data.csv | CSV | table of TreeMap tree data used to train diameter at breast height prediction model |
+| stand_cell_data_landfire.csv | CSV | table of parameters used to convert LANDFIRE CBD to tree-level crown bulk density |
 
 # Format `cloud2trees()` output for LANL TREES
 
@@ -810,13 +812,13 @@ list.files( lanl_trees_delivery_dir )
 
 here is a description of each of those files:
 
-| File Name                | File Type                             | Description                                                                                                                                                                                |
-|--------------------------|---------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Cloud2Trees_TreeList.txt | text                                  | tree list with formatted spacing containing tree parameters necessary for input to the LANL TREES program                                                                                  |
-| dtm_Clipped.tif          | GeoTif                                | digital terrain model clipped to a rectangular extent and scaled to 2 m resolution for use in LANL TREES program                                                                           |
-| fuellist                 | raw                                   | file describing treelist file and surface fuel litter and herbaceous bulk density, depth, surface area to volume, and moisture as user defined constants for use in the LANL TREES program |
-| Lidar_Bounds.geojson     | Geographic JavaScript Object Notation | projected polygon delineating the data and simulation extent                                                                                                                               |
-| topo.dat                 | DAT                                   | digital terrain model elevation data stored in FORTRAN format for use in LANL TREES program                                                                                                |
+| File Name | File Type | Description |
+|----|----|----|
+| Cloud2Trees_TreeList.txt | text | tree list with formatted spacing containing tree parameters necessary for input to the LANL TREES program |
+| dtm_Clipped.tif | GeoTif | digital terrain model clipped to a rectangular extent and scaled to 2 m resolution for use in LANL TREES program |
+| fuellist | raw | file describing treelist file and surface fuel litter and herbaceous bulk density, depth, surface area to volume, and moisture as user defined constants for use in the LANL TREES program |
+| Lidar_Bounds.geojson | Geographic JavaScript Object Notation | projected polygon delineating the data and simulation extent |
+| topo.dat | DAT | digital terrain model elevation data stored in FORTRAN format for use in LANL TREES program |
 
 ## Define surface fuel
 
@@ -960,17 +962,19 @@ If we already have a list of trees with tree coordinate and tree height
 data, we can estimate tree DBH using a site-specific allometric equation
 based on FIA data with the `trees_dbh()` function.
 
-We just need to pass a data frame with the columns `treeID`, `tree_x`,
-`tree_y`, and `tree_height_m` to the `trees_dbh()` function.
+We just need to pass a data frame with the columns `treeID` and
+`tree_height_m` that is either spatial (i.e., class of `sf`) or has the
+columns `tree_x` and `tree_y` with a known coordinate reference system
+EPSG number (see example) to the `trees_dbh()` function.
 
 ``` r
 set.seed(111)
 # a fake tree list
 tl <- dplyr::tibble(
-    treeID = c(1:21)
-    , tree_x = rnorm(n=21, mean = 458064, sd = 11)
-    , tree_y = rnorm(n=21, mean = 4450074, sd = 11)
-    , tree_height_m = exp(rgamma(n = 21, shape = (7/4)^2, rate = (4^2)/7))
+    treeID = c(1:33)
+    , tree_x = rnorm(n=33, mean = 458064, sd = 11)
+    , tree_y = rnorm(n=33, mean = 4450074, sd = 11)
+    , tree_height_m = seq(3, 34, length.out=33)
   )
 ```
 
@@ -978,30 +982,33 @@ Use the `trees_dbh()` function to estimate DBH based on tree height and
 tree location.
 
 ``` r
+# make a directory to save the outputs to
+my_temp_dir <- file.path(tempdir(), "dbh_outputs")
+dir.create(my_temp_dir)
 # call the function
-tl_dbh <- cloud2trees::trees_dbh(tree_list = tl, crs = "32613")
+tl_dbh <- cloud2trees::trees_dbh(tree_list = tl, crs = "32613", outfolder = my_temp_dir)
 ```
 
 What is this data?
 
 ``` r
 tl_dbh %>% dplyr::glimpse()
-#> Rows: 21
+#> Rows: 33
 #> Columns: 16
 #> $ treeID                 <chr> "1", "2", "3", "4", "5", "6", "7", "8", "9", "1…
 #> $ tree_x                 <dbl> 458066.6, 458060.4, 458060.6, 458038.7, 458062.…
-#> $ tree_y                 <dbl> 4450078, 4450076, 4450072, 4450078, 4450081, 44…
-#> $ tree_height_m          <dbl> 1.447969, 4.970239, 3.549897, 7.216735, 3.54328…
-#> $ geometry               <POINT [m]> POINT (458066.6 4450078), POINT (458060.4…
-#> $ fia_est_dbh_cm         <dbl> 4.174253, 9.934811, 7.502784, 14.117697, 7.4536…
-#> $ fia_est_dbh_cm_lower   <dbl> 2.669513, 6.317116, 4.813888, 9.128057, 4.75687…
-#> $ fia_est_dbh_cm_upper   <dbl> 6.083751, 14.457710, 10.966346, 20.655016, 10.9…
-#> $ dbh_cm                 <dbl> 4.174253, 9.934811, 7.502784, 14.117697, 7.4536…
+#> $ tree_y                 <dbl> 4450056, 4450049, 4450087, 4450073, 4450078, 44…
+#> $ tree_height_m          <dbl> 3.00000, 3.96875, 4.93750, 5.90625, 6.87500, 7.…
+#> $ geometry               <POINT [m]> POINT (458066.6 4450056), POINT (458060.4…
+#> $ fia_est_dbh_cm         <dbl> 6.446565, 8.101555, 9.747113, 11.521010, 13.377…
+#> $ fia_est_dbh_cm_lower   <dbl> 3.938678, 4.893806, 5.920221, 6.945370, 8.07687…
+#> $ fia_est_dbh_cm_upper   <dbl> 9.783424, 12.410594, 14.828821, 17.478602, 20.4…
+#> $ dbh_cm                 <dbl> 6.446565, 8.101555, 9.747113, 11.521010, 13.377…
 #> $ is_training_data       <lgl> FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE…
-#> $ dbh_m                  <dbl> 0.04174253, 0.09934811, 0.07502784, 0.14117697,…
-#> $ radius_m               <dbl> 0.02087127, 0.04967405, 0.03751392, 0.07058849,…
-#> $ basal_area_m2          <dbl> 0.001368508, 0.007751916, 0.004421145, 0.015653…
-#> $ basal_area_ft2         <dbl> 0.01473062, 0.08344163, 0.04758921, 0.16849667,…
+#> $ dbh_m                  <dbl> 0.06446565, 0.08101555, 0.09747113, 0.11521010,…
+#> $ radius_m               <dbl> 0.03223283, 0.04050778, 0.04873557, 0.05760505,…
+#> $ basal_area_m2          <dbl> 0.003263974, 0.005154976, 0.007461771, 0.010424…
+#> $ basal_area_ft2         <dbl> 0.03513341, 0.05548817, 0.08031850, 0.11221338,…
 #> $ ptcld_extracted_dbh_cm <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA,…
 #> $ ptcld_predicted_dbh_cm <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA,…
 ```
@@ -1047,10 +1054,136 @@ plt_dbh2 <-
     , panel.border = ggplot2::element_rect(color = "black", fill = NA)
   )
 # combine with patchwork
-plt_ht2 + plt_dbh2
+patchwork::wrap_plots(
+  c(plt_ht2, patchwork::plot_spacer(), plt_dbh2)
+  , widths = c(1,0.05,1)
+)
 ```
 
 <img src="man/figures/README-unnamed-chunk-48-1.png" alt="" width="100%" />
+
+Remember how we set up a folder for the outputs? We can load the actual
+regional model used to estimate DBH from tree height based on
+FIA-measured trees.
+
+``` r
+# trees_dbh() saved the actual allometric model, let's load and review
+regional_dbh_mod <- readRDS(file.path(my_temp_dir, "regional_dbh_height_model.rds"))
+```
+
+The the Chapman-Richards formula is the default model form used for
+regional DBH-height allometry (`dbh_model_regional = "cr"`). Let’s look
+at the model and it’s predictions over a specified height range.
+
+``` r
+# we can draw fit curves with probability bands using the tidybayes package
+library(tidybayes)
+# define our height range to predict and plot over
+dplyr::tibble(
+    tree_height_m = seq(from = 0, to = 30, by = 1)
+  ) %>%
+  tidybayes::add_epred_draws(regional_dbh_mod, ndraws = 2000) %>%
+  ggplot2::ggplot(ggplot2::aes(x = tree_height_m)) +
+    tidybayes::stat_lineribbon(
+      ggplot2::aes(y = .epred, color = "estimate")
+      , .width = c(0.5,0.95)
+    ) +
+    ggplot2::scale_fill_brewer(palette = "Oranges") +
+    ggplot2::scale_color_manual(values = c("gray33")) +
+    ggplot2::labs(x = "tree ht. (m)", y = "est. tree DBH (cm)", color = "") +
+    ggplot2::scale_x_continuous(limits = c(0,NA)) +
+    ggplot2::scale_y_continuous(limits = c(0,NA)) +
+    ggplot2::theme_light()
+```
+
+<img src="man/figures/README-unnamed-chunk-50-1.png" alt="" width="100%" />
+
+When local height and diameter measurements are available (for example,
+from field plots within your study area), you can pass them directly to
+`trees_dbh()` via `dbh_training_data` to fit a local allometric model
+instead of relying on regional FIA data. The user-provided data in
+`dbh_training_data` must include paired tree height (named
+`tree_height_m` or `tree_height_ft`) and diameter at breast height
+(named `dbh_cm` or `dbh_in`) measurements. The data can optionally
+contain a weighting variable `exp_factor` (must be \>=1) which specifies
+the number of trees per hectare (or per acre) that a given tree
+represents.
+
+Users can specify the model-form used for local DBH-height allometry
+based on the training data in `dbh_training_data` with the argument
+`dbh_model_local` which can be be “cr” for the Chapman-Richards formula
+(default), “lin” for a linear function, or “rf” for random forest.
+
+``` r
+# fake some training data
+my_dbh_training_data <- dplyr::tibble(
+  tree_height_m = seq(3, 33, length.out=44)
+  , dbh_cm = seq(8, 66, length.out=44)
+)
+# trees_dbh() with user-supplied training data to build a local model
+tl_dbh_local <- trees_dbh(
+  tree_list = tl
+  , dbh_training_data = my_dbh_training_data
+  , dbh_model_local = "cr"
+  , outfolder = my_temp_dir
+)
+```
+
+If `tree_list` contains trees shorter or taller than the height range
+represented in `dbh_training_data`, `trees_dbh()` will still return
+predictions and issue a warning about extrapolation. Because
+out-of-sample predictions can be unreliable and produce unrealistic DBH
+estimates. Users who receive this warning may want to implement
+`trees_dbh()` again and exclude `dbh_training_data` so that DBH is
+estimated using the regional FIA data instead.
+
+Let’s look at the relationship between tree height and tree DBH
+estimated from the user-supplied data.
+
+``` r
+tl_dbh_local %>%
+  ggplot2::ggplot(mapping = ggplot2::aes(x = tree_height_m, y = dbh_cm)) + 
+  ggplot2::geom_point(color = "maroon4", alpha = 0.6) +
+  ggplot2::labs(x = "tree ht. (m)", y = "tree DBH (cm)") +
+  ggplot2::scale_x_continuous(limits = c(0,NA)) +
+  ggplot2::scale_y_continuous(limits = c(0,NA)) +
+  ggplot2::theme_light()
+```
+
+<img src="man/figures/README-unnamed-chunk-52-1.png" alt="" width="100%" />
+
+As we did with the regional model, we can load the actual local model
+used to estimate DBH from tree height based on the user-provided
+training data.
+
+``` r
+# trees_dbh() saved the actual allometric model, let's load and review
+local_dbh_mod <- readRDS(file.path(my_temp_dir, "local_dbh_height_model.rds"))
+```
+
+Let’s look at the model and it’s predictions over a specified height
+range.
+
+``` r
+# define our height range to predict and plot over
+dplyr::tibble(
+    tree_height_m = seq(from = 0, to = 30, by = 1)
+  ) %>%
+  tidybayes::add_epred_draws(local_dbh_mod, ndraws = 2000) %>%
+  ggplot2::ggplot(ggplot2::aes(x = tree_height_m)) +
+    tidybayes::stat_lineribbon(
+      ggplot2::aes(y = .epred, color = "estimate")
+      , .width = c(0.5,0.95)
+    ) +
+    ggplot2::scale_fill_brewer(palette = "Blues") +
+    ggplot2::scale_color_manual(values = c("gray33")) +
+    ggplot2::labs(x = "tree ht. (m)", y = "est. tree DBH (cm)", color = "") +
+    ggplot2::scale_x_continuous(limits = c(0,NA)) +
+    ggplot2::scale_y_continuous(limits = c(0,NA)) +
+    ggplot2::theme_light()
+```
+
+<img src="man/figures/README-unnamed-chunk-54-1.png" alt="" width="100%" />
 
 # Estimate Tree Forest Type for a Tree List
 
@@ -1105,12 +1238,12 @@ tl_type$tree_list %>% dplyr::glimpse()
 #> Rows: 66
 #> Columns: 7
 #> $ treeID                 <chr> "1", "2", "3", "4", "5", "6", "7", "8", "9", "1…
-#> $ tree_x                 <dbl> 458075.4, 458014.1, 457914.1, 457828.3, 458059.…
-#> $ tree_y                 <dbl> 4450066, 4449953, 4450107, 4450069, 4449915, 44…
-#> $ geometry               <POINT [m]> POINT (458075.4 4450066), POINT (458014.1…
-#> $ forest_type_group_code <chr> "200", "280", "200", "200", "280", "280", "280"…
-#> $ forest_type_group      <chr> "Douglas-fir group", "Lodgepole pine group", "D…
-#> $ hardwood_softwood      <chr> "Softwood", "Softwood", "Softwood", "Softwood",…
+#> $ tree_x                 <dbl> 457955.7, 458129.4, 458156.5, 458013.3, 457953.…
+#> $ tree_y                 <dbl> 4450066, 4449940, 4450126, 4450001, 4450067, 44…
+#> $ geometry               <POINT [m]> POINT (457955.7 4450066), POINT (458129.4…
+#> $ forest_type_group_code <chr> "200", "200", "900", "280", "200", "200", "280"…
+#> $ forest_type_group      <chr> "Douglas-fir group", "Douglas-fir group", "Aspe…
+#> $ hardwood_softwood      <chr> "Softwood", "Softwood", "Hardwood", "Softwood",…
 ```
 
 Let’s look at the FIA Forest Type Group data we extracted for the tree
@@ -1121,12 +1254,12 @@ tl_type$tree_list %>%
   sf::st_drop_geometry() %>% 
   dplyr::count(forest_type_group_code, forest_type_group)
 #> # A tibble: 4 × 3
-#>   forest_type_group_code forest_type_group                         n
-#>   <chr>                  <chr>                                 <int>
-#> 1 200                    Douglas-fir group                        40
-#> 2 220                    Ponderosa pine group                      3
-#> 3 260                    Fir / spruce / mountain hemlock group     4
-#> 4 280                    Lodgepole pine group                     19
+#>   forest_type_group_code forest_type_group        n
+#>   <chr>                  <chr>                <int>
+#> 1 200                    Douglas-fir group       34
+#> 2 220                    Ponderosa pine group     4
+#> 3 280                    Lodgepole pine group    26
+#> 4 900                    Aspen / birch group      2
 ```
 
 We can plot our spatial tree list
@@ -1142,7 +1275,7 @@ tl_type$tree_list %>%
   ggplot2::theme(panel.border = ggplot2::element_rect(color = "black", fill = NA))
 ```
 
-<img src="man/figures/README-unnamed-chunk-54-1.png" alt="" width="100%" />
+<img src="man/figures/README-unnamed-chunk-60-1.png" alt="" width="100%" />
 
 Let’s check out the FIA Forest Types Group raster (`foresttype_rast`) of
 the area we searched
@@ -1161,7 +1294,7 @@ r_plt <-
 r_plt
 ```
 
-<img src="man/figures/README-unnamed-chunk-55-1.png" alt="" width="100%" />
+<img src="man/figures/README-unnamed-chunk-61-1.png" alt="" width="100%" />
 
 See the [Forest Type Groups of the Continental United
 States](https://www.arcgis.com/home/item.html?id=10760c83b9e44923bd3c18efdaa7319d)
@@ -1189,7 +1322,7 @@ r_plt +
   ggplot2::guides(shape = ggplot2::guide_legend(override.aes = list(size = 3, color = "black")))
 ```
 
-<img src="man/figures/README-unnamed-chunk-56-1.png" alt="" width="100%" />
+<img src="man/figures/README-unnamed-chunk-62-1.png" alt="" width="100%" />
 
 # Estimate Tree CBH for a Tree List
 
@@ -1247,8 +1380,8 @@ trees_cbh_ans %>%
 #> Columns: 5
 #> $ treeID          <chr> "1_458054.1_4450092.9", "2_458055.9_4450092.9", "3_458…
 #> $ tree_height_m   <dbl> 4.599, 5.130, 10.641, 4.610, 4.599, 8.957, 10.310, 4.6…
-#> $ tree_cbh_m      <dbl> 4.105688, 4.500000, 8.500000, 2.500000, 4.500000, 3.50…
-#> $ is_training_cbh <lgl> FALSE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, FALS…
+#> $ tree_cbh_m      <dbl> 4.094778, 4.207900, 8.500000, 4.074767, 4.094778, 3.50…
+#> $ is_training_cbh <lgl> FALSE, FALSE, TRUE, FALSE, FALSE, TRUE, TRUE, FALSE, F…
 #> $ geom            <MULTIPOLYGON [m]> MULTIPOLYGON (((458054 4450..., MULTIPOLY…
 ```
 
@@ -1270,7 +1403,7 @@ trees_cbh_ans %>%
   ggplot2::theme_light()
 ```
 
-<img src="man/figures/README-unnamed-chunk-59-1.png" alt="" width="100%" />
+<img src="man/figures/README-unnamed-chunk-65-1.png" alt="" width="100%" />
 
 We can look at this data spatially too.
 
@@ -1291,7 +1424,7 @@ trees_cbh_ans %>%
   )
 ```
 
-<img src="man/figures/README-unnamed-chunk-60-1.png" alt="" width="100%" />
+<img src="man/figures/README-unnamed-chunk-66-1.png" alt="" width="100%" />
 
 # Estimate Tree HMD for a Tree List
 
@@ -1332,7 +1465,7 @@ trees_hmd_ans %>%
 #> Columns: 5
 #> $ treeID                  <chr> "1_458054.1_4450092.9", "2_458055.9_4450092.9"…
 #> $ tree_height_m           <dbl> 4.599, 5.130, 10.641, 4.610, 4.599, 8.957, 10.…
-#> $ max_crown_diam_height_m <dbl> 3.585593, 4.681000, 8.943000, 3.151000, 3.2190…
+#> $ max_crown_diam_height_m <dbl> 3.517250, 4.681000, 8.943000, 3.151000, 3.2190…
 #> $ is_training_hmd         <lgl> FALSE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRU…
 #> $ geom                    <MULTIPOLYGON [m]> MULTIPOLYGON (((458054 4450..., M…
 ```
@@ -1357,7 +1490,7 @@ trees_hmd_ans %>%
   ggplot2::theme_light()
 ```
 
-<img src="man/figures/README-unnamed-chunk-63-1.png" alt="" width="100%" />
+<img src="man/figures/README-unnamed-chunk-69-1.png" alt="" width="100%" />
 
 We can look at this data spatially too.
 
@@ -1378,7 +1511,7 @@ trees_hmd_ans %>%
   )
 ```
 
-<img src="man/figures/README-unnamed-chunk-64-1.png" alt="" width="100%" />
+<img src="man/figures/README-unnamed-chunk-70-1.png" alt="" width="100%" />
 
 # Estimate Tree Biomass for a Tree List
 
@@ -1536,7 +1669,7 @@ p2 <- trees_biomass_ans$tree_list %>%
 p1/p2
 ```
 
-<img src="man/figures/README-unnamed-chunk-69-1.png" alt="" width="100%" />
+<img src="man/figures/README-unnamed-chunk-75-1.png" alt="" width="100%" />
 
 the estimates look similar but not exactly the same. let’s plot them
 against each other
@@ -1561,7 +1694,7 @@ trees_biomass_ans$tree_list %>%
   ggplot2::scale_y_continuous(limits = c(0, ul))
 ```
 
-<img src="man/figures/README-unnamed-chunk-70-1.png" alt="" width="100%" />
+<img src="man/figures/README-unnamed-chunk-76-1.png" alt="" width="100%" />
 
 let’s check out the LANDFIRE stand data
 
@@ -1615,4 +1748,4 @@ trees_biomass_ans$stand_cell_data_landfire %>%
   ggplot2::theme_void()
 ```
 
-<img src="man/figures/README-unnamed-chunk-72-1.png" alt="" width="100%" />
+<img src="man/figures/README-unnamed-chunk-78-1.png" alt="" width="100%" />

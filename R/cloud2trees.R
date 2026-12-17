@@ -26,10 +26,14 @@
 #' @param estimate_tree_dbh logical. Should tree DBH be estimated? See [trees_dbh()].
 #' @param max_dbh numeric. Set the largest tree diameter (m) expected in the point cloud
 #' @param dbh_model `r lifecycle::badge("deprecated")` Use the `dbh_model_regional` or `dbh_model_local` argument instead.
-#' @param dbh_model_regional string. Set the model to use for regional dbh-height allometry based on FIA tree measurements.
-#' Can be "cr" for the Chapman-Richards formula (default) or "power" for power function
-#' @param dbh_model_local string. Set the model to use for local dbh-height allometry based on provided DBH training data in `treels_dbh_locations`.
-#' Can be "rf" for random forest or "lin" for linear
+#' @param dbh_model_regional character. The model form used for regional DBH-height allometry based on TreeMap FIA training data.
+#' Can be `"cr"` for the Chapman-Richards formula (default), `"lin"` for a linear function, or `"power"` for a power function.
+#' @param dbh_model_local character. The model form used for local DBH-height allometry based on user-supplied training data in `dbh_training_data` or `treels_dbh_locations`.
+#' Can be `"cr"` for the Chapman-Richards formula (default), `"lin"` for a linear function, or `"rf"` for random forest.
+#' @param dbh_training_data data.frame. Optional user-supplied training data (e.g., field-measured trees) containing paired tree height (`tree_height_m`) and diameter at breast height (`dbh_cm`) measurements.
+#' The training data can optionally contain a weighting variable `exp_factor` (must be >=1) which specifies the number of trees per hectare (or per acre) that a given tree represents.
+#' If this training data is provided, local DBH-height allometric models will be fit using these observations to predict DBH for data in `tree_list`.
+#' The local predictions will be used instead of the regional FIA model.
 #' @param estimate_dbh_from_cloud logical. Should DBH be estimated from the point cloud? See [treels_stem_dbh()]. Setting to `TRUE` may significantly increase processing time.
 #' @param estimate_tree_competition logical. Should tree competition metrics be calculated? See [trees_competition()]. Setting to `TRUE` may slightly increase processing time.
 #' @param competition_buffer_m number. Set buffer around tree (m) to calculate competition metrics
@@ -126,11 +130,13 @@ cloud2trees <- function(
   , min_height = 2
   , max_height = 70
   , noise_level = 2
+  , classify_ground_alg = "csf"
   , ws = itd_ws_functions()[["log_fn"]]
   , estimate_tree_dbh = FALSE
   , max_dbh = 2
   , dbh_model_regional = "cr"
   , dbh_model_local = "lin"
+  , dbh_training_data = NA
   , estimate_dbh_from_cloud = FALSE
   , estimate_tree_competition = FALSE
   , competition_buffer_m = 5
@@ -176,6 +182,14 @@ cloud2trees <- function(
         stop(
           "`dbh_model` deprecated. Use the `dbh_model_regional` or `dbh_model_local` argument instead."
         )
+    }
+  ####################################################################
+  # check dbh_training_data so we can throw error before we kick off
+  ####################################################################
+    if(
+      length(dbh_training_data) > 0 && !any(is.na(dbh_training_data))
+    ){
+      dbh_training_data <- check_dbh_training_data(dbh_training_data)
     }
   ####################################################################
   # check biomass method so we can throw error before we kick off
@@ -275,6 +289,7 @@ cloud2trees <- function(
       , min_height = min_height
       , max_height = max_height
       , noise_level = noise_level
+      , classify_ground_alg = classify_ground_alg
       , overwrite = overwrite
   )
   # cloud2raster_ans %>% names()
@@ -457,6 +472,7 @@ cloud2trees <- function(
       , study_boundary = cloud2raster_ans$chunk_las_catalog_ans$las_ctg@data$geometry
       , dbh_model_regional = dbh_model_regional
       , dbh_model_local = dbh_model_local
+      , dbh_training_data = dbh_training_data
       , treels_dbh_locations = treels_dbh_locations
       , input_treemap_dir = cloud2raster_ans$create_project_structure_ans$input_treemap_dir
       , outfolder = cloud2raster_ans$create_project_structure_ans$delivery_dir
@@ -484,6 +500,7 @@ cloud2trees <- function(
       , study_boundary = cloud2raster_ans$chunk_las_catalog_ans$las_ctg@data$geometry
       , dbh_model_regional = dbh_model_regional
       , dbh_model_local = dbh_model_local
+      , dbh_training_data = dbh_training_data
       , treels_dbh_locations = NA
       , input_treemap_dir = cloud2raster_ans$create_project_structure_ans$input_treemap_dir
       , outfolder = cloud2raster_ans$create_project_structure_ans$delivery_dir
@@ -1026,11 +1043,17 @@ cloud2trees <- function(
             , sttng_min_height = min_height
             , sttng_max_height = max_height
             , sttng_noise_level = noise_level
+            , sttng_classify_ground_alg = classify_ground_alg
             , sttng_ws = as.character(deparse(ws)) %>% paste(collapse = "") %>% stringr::str_trim()
             , sttng_estimate_tree_dbh = estimate_tree_dbh
             , sttng_max_dbh = max_dbh
             , sttng_dbh_model_regional = dbh_model_regional
             , sttng_dbh_model_local = dbh_model_local
+            , sttng_dbh_training_data = ifelse(
+                inherits(dbh_training_data,"data.frame") & dplyr::coalesce(nrow(dbh_training_data),0)>10
+                , T
+                , F
+              )
             , sttng_estimate_dbh_from_cloud = estimate_dbh_from_cloud
             , sttng_estimate_tree_competition = estimate_tree_competition
             , sttng_competition_buffer_m = competition_buffer_m

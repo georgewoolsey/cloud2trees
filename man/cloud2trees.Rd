@@ -22,11 +22,13 @@ cloud2trees(
   min_height = 2,
   max_height = 70,
   noise_level = 2,
+  classify_ground_alg = "csf",
   ws = itd_ws_functions()[["log_fn"]],
   estimate_tree_dbh = FALSE,
   max_dbh = 2,
   dbh_model_regional = "cr",
   dbh_model_local = "lin",
+  dbh_training_data = NA,
   estimate_dbh_from_cloud = FALSE,
   estimate_tree_competition = FALSE,
   competition_buffer_m = 5,
@@ -104,6 +106,10 @@ but uses a more broadly applicable noise detection algorithm. Level 3 takes 10-4
 to find points/clusters far from the main cloud mass and then applies a fine-scale filter to identify local noise
 }}
 
+\item{classify_ground_alg}{character. The ground classification algorithm
+to use. Can be "csf" (default) for the Cloth Simulation Filter (see \code{\link[lasR:classify_with_csf]{lasR::classify_with_csf()}})
+or "ptd" for the Progressive TIN densification method (see \code{\link[lasR:classify_with_ptd]{lasR::classify_with_ptd()}}).}
+
 \item{ws}{numeric or function. Length or diameter of the moving window used to detect the local
 maxima in the units of the input data (usually meters). If it is numeric a fixed window size is used.
 If it is a function, the function determines the size of the window at any given location on the canopy.
@@ -114,11 +120,16 @@ desired size of the search window when centered on that pixel.}
 
 \item{max_dbh}{numeric. Set the largest tree diameter (m) expected in the point cloud}
 
-\item{dbh_model_regional}{string. Set the model to use for regional dbh-height allometry based on FIA tree measurements.
-Can be "cr" for the Chapman-Richards formula (default) or "power" for power function}
+\item{dbh_model_regional}{character. The model form used for regional DBH-height allometry based on TreeMap FIA training data.
+Can be \code{"cr"} for the Chapman-Richards formula (default), \code{"lin"} for a linear function, or \code{"power"} for a power function.}
 
-\item{dbh_model_local}{string. Set the model to use for local dbh-height allometry based on provided DBH training data in \code{treels_dbh_locations}.
-Can be "rf" for random forest or "lin" for linear}
+\item{dbh_model_local}{character. The model form used for local DBH-height allometry based on user-supplied training data in \code{dbh_training_data} or \code{treels_dbh_locations}.
+Can be \code{"cr"} for the Chapman-Richards formula (default), \code{"lin"} for a linear function, or \code{"rf"} for random forest.}
+
+\item{dbh_training_data}{data.frame. Optional user-supplied training data (e.g., field-measured trees) containing paired tree height (\code{tree_height_m}) and diameter at breast height (\code{dbh_cm}) measurements.
+The training data can optionally contain a weighting variable \code{exp_factor} (must be >=1) which specifies the number of trees per hectare (or per acre) that a given tree represents.
+If this training data is provided, local DBH-height allometric models will be fit using these observations to predict DBH for data in \code{tree_list}.
+The local predictions will be used instead of the regional FIA model.}
 
 \item{estimate_dbh_from_cloud}{logical. Should DBH be estimated from the point cloud? See \code{\link[=treels_stem_dbh]{treels_stem_dbh()}}. Setting to \code{TRUE} may significantly increase processing time.}
 

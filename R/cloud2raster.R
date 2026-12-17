@@ -30,6 +30,9 @@
 #'   * noise_level = 2 uses a single-pass, fine-scale statistical outlier removal (SOR) that primarily targets local noise
 #'   * noise_level = 3 uses a muli-pass statistical outlier removal (SOR) that first applies a coarse-scale filter
 #'    to find points/clusters far from the main cloud mass and then applies a fine-scale filter to identify local noise
+#' @param classify_ground_alg character. The ground classification algorithm
+#' to use. Can be "csf" (default) for the Cloth Simulation Filter (see [lasR::classify_with_csf()])
+#' or "ptd" for the Progressive TIN densification method (see [lasR::classify_with_ptd()]).
 #' @param overwrite logical. Should the output files in the `point_cloud_processing_delivery` directory from previous iterations be deleted?
 #'
 #' @references
@@ -81,6 +84,7 @@ cloud2raster <- function(
   , min_height = 2
   , max_height = 70
   , noise_level = 2
+  , classify_ground_alg = "csf"
   , overwrite = TRUE
 ){
   ######################################
@@ -180,6 +184,7 @@ cloud2raster <- function(
           , min_height = min_height
           , max_height = max_height
           , noise_level = noise_level
+          , classify_ground_alg = classify_ground_alg
           , dtm_dir = config$dtm_dir
           , chm_dir = config$chm_dir
           , classify_dir = config$las_classify_dir
