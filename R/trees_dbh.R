@@ -58,12 +58,13 @@
 #' @examples
 #'  \dontrun{
 #'  library(tidyverse)
+#'  library(tidyverse)
 #'  # example tree list
 #'  tl <- dplyr::tibble(
 #'      treeID = c(1:21)
 #'      , tree_x = rnorm(n=21, mean = 458064, sd = 11)
 #'      , tree_y = rnorm(n=21, mean = 4450074, sd = 11)
-#'      , tree_height_m = exp(rgamma(n = 21, shape = (7/4)^2, rate = (4^2)/7))
+#'      , tree_height_m = seq(3, 34, length.out=21)
 #'    )
 #'  # save our output somewhere (not required)
 #'  outdir <- tempdir()
@@ -71,11 +72,12 @@
 #'  tl_dbh <- trees_dbh(tree_list = tl, crs = "32613", outfolder = outdir)
 #'  # what?
 #'  tl_dbh %>% class()
-#'  tl_dbh %>% dplyr::select(tidyselect::contains("dbh_cm")) %>% dplyr::glimpse()
+#'  tl_dbh %>% dplyr::select(dplyr::contains("dbh_cm")) %>% dplyr::glimpse()
+#'  # this is spatial data
 #'  tl_dbh %>% ggplot2::ggplot() + ggplot2::geom_sf(ggplot2::aes(color=dbh_cm))
 #'  # what outputs did we get?
 #'  list.files(outdir)
-#'  # cloud2trees::trees_dbh() saved the FIA-measured trees used to train the allometric model
+#'  # trees_dbh() saved the FIA-measured trees used to train the allometric model
 #'  read.csv(file.path(outdir, "regional_dbh_height_model_training_data.csv")) %>%
 #'    summary()
 #'  # cloud2trees::trees_dbh() saved the actual allometric model
@@ -85,20 +87,62 @@
 #'  dbh_mod_temp %>% class()
 #'  # we can draw fit curves with probability bands using the tidybayes package
 #'  library(tidybayes)
-#'  # define our height range to predict over
-#'  dplyr::tibble(tree_height_m = seq(from = 0, to = 25, by = 1)) %>%
+#'  # define our height range to predict and plot over
+#'  dplyr::tibble(
+#'      tree_height_m = seq(from = 0, to = max(tl$tree_height_m), by = 1)
+#'    ) %>%
 #'    tidybayes::add_epred_draws(dbh_mod_temp, ndraws = 2000) %>%
+#'    ggplot2::ggplot(ggplot2::aes(x = tree_height_m)) +
+#'      tidybayes::stat_lineribbon(
+#'        ggplot2::aes(y = .epred, color = "estimate")
+#'        , .width = c(0.5,0.95)
+#'      ) +
+#'      ggplot2::scale_fill_brewer(palette = "Oranges") +
+#'      ggplot2::scale_color_manual(values = c("gray33")) +
+#'      ggplot2::labs(x = "tree ht. (m)", y = "est. tree DBH (cm)", color = "") +
+#'      ggplot2::scale_x_continuous(limits = c(0,NA)) +
+#'      ggplot2::scale_y_continuous(limits = c(0,NA)) +
+#'      ggplot2::theme_light()
+#'  # trees_dbh() can also user-supplied training data (e.g., field-measured trees)
+#'  # to build the DBH-height allometric model
+#'  # fake some training data
+#'  my_dbh_training_data <- dplyr::tibble(
+#'    tree_height_m = seq(3, 33, length.out=44)
+#'    , dbh_cm = seq(8, 66, length.out=44)
+#'  )
+#'  # let's also make our example tree list spatial first
+#'  tl <- tl %>% sf::st_as_sf(coords = c("tree_x", "tree_y"), crs = 32613)
+#'  # trees_dbh() with user-supplied training data to build a local model
+#'  tl_dbh_local <- trees_dbh(
+#'    tree_list = tl
+#'    , dbh_training_data = my_dbh_training_data
+#'    , outfolder = outdir
+#'  )
+#'  # let's check out the DBH-height relationship based on this local data
+#'  ggplot2::ggplot(data = tl_dbh_local) +
+#'    ggplot2::geom_point(
+#'      mapping = ggplot2::aes(x = tree_height_m, y = dbh_cm), size = 3
+#'    )
+#'  # the local model is also saved to the output directory
+#'  local_dbh_mod_temp <- readRDS(file.path(outdir, "local_dbh_height_model.rds"))
+#'  # what is this?
+#'  local_dbh_mod_temp %>% class()
+#'  # define our height range to predict and plot over
+#'  dplyr::tibble(
+#'      tree_height_m = seq(from = 0, to = max(tl$tree_height_m), by = 1)
+#'    ) %>%
+#'    tidybayes::add_epred_draws(local_dbh_mod_temp, ndraws = 2000) %>%
 #'    ggplot2::ggplot(ggplot2::aes(x = tree_height_m)) +
 #'      tidybayes::stat_lineribbon(
 #'        ggplot2::aes(y = .epred, color = "estimate")
 #'        , .width = c(0.5,0.95)
 #'        , lwd = 0.6
 #'      ) +
-#'      ggplot2::scale_fill_brewer(palette = "Oranges") +
+#'      ggplot2::scale_fill_brewer(palette = "Blues") +
 #'      ggplot2::scale_color_manual(values = c("gray33")) +
 #'      ggplot2::labs(x = "tree ht. (m)", y = "est. tree DBH (cm)", color = "") +
-#'      ggplot2::scale_x_continuous(limits = c(0,NA), breaks = scales::extended_breaks(n=11)) +
-#'      ggplot2::scale_y_continuous(limits = c(0,NA), breaks = scales::extended_breaks(n=11)) +
+#'      ggplot2::scale_x_continuous(limits = c(0,NA)) +
+#'      ggplot2::scale_y_continuous(limits = c(0,NA)) +
 #'      ggplot2::theme_light()
 #'  }
 #' @export
@@ -139,7 +183,7 @@ trees_dbh <- function(
   if(is.null(tree_list$error)){
     tree_list <- tree_list$result
   }else{
-    stop(paste("Problem with the `tree_list`:\n    ", tree_list$error))
+    stop(paste("Problem with the `tree_list`:\n    ", tree_list$error), call. = F)
   }
 
   f <- tree_list %>% names() %>% dplyr::coalesce("") # leaving in case anything below looks for this
@@ -149,7 +193,7 @@ trees_dbh <- function(
     stop(paste0(
       "`tree_list` data must contain `tree_height_m` column to estimate DBH."
       , "\nRename the height column if it exists and ensure it is in meters."
-    ))
+    ), call. = F)
   }
 
   # check all blank height
@@ -161,7 +205,7 @@ trees_dbh <- function(
     stop(paste0(
       "`tree_list` contains all missing `tree_height_m` data."
       , "\n   height is required to estimate DBH."
-    ))
+    ), call. = F)
   }
 
   # get rid of columns we'll create
@@ -175,67 +219,39 @@ trees_dbh <- function(
   # check for dbh_training_data -or-
   # check for treels_dbh_locations
   ##################################
+  # what if it's a file path?
   if(
-    inherits(dbh_training_data,"data.frame") &&
-    dplyr::coalesce(nrow(dbh_training_data),0)>0
+    length(dbh_training_data) > 0 && !any(is.na(dbh_training_data))
   ){
-    # check it
-    # height
-    dbh_training_data <- safe_cols_set_height(dbh_training_data)
-    if(is.null(dbh_training_data$error)){
-      dbh_training_data <- dbh_training_data$result
-    }else{
-      stop(paste("Problem with the `dbh_training_data`:\n    ", dbh_training_data$error))
-    }
-    # dbh
-    safe_cols_set_dbh <- purrr::safely(cols_set_dbh)
-    dbh_training_data <- safe_cols_set_dbh(dbh_training_data)
-    if(is.null(dbh_training_data$error)){
-      dbh_training_data <- dbh_training_data$result
-    }else{
-      stop(paste("Problem with the `dbh_training_data`:\n    ", dbh_training_data$error))
-    }
-
-    # must have non-missing data for modelling
-    dbh_training_data <- dbh_training_data %>%
-      dplyr::filter(
-        !is.na(tree_height_m)
-        & !is.na(dbh_cm)
-        & tree_height_m>0
-        & dbh_cm>0
-      )
-    # check exp_factor
-    # and then expand the data by exp_factor
-    dbh_training_data <- cols_check_exp_factor(dbh_training_data)
-
+    dbh_training_data <- check_dbh_training_data(dbh_training_data)
   }else if(dplyr::coalesce(nrow(treels_dbh_locations),0)>0){
     # check crown polygon data
     if( !(sf::st_is(tree_list, type = c("POLYGON", "MULTIPOLYGON")) %>% all()) ){
       stop(paste0(
         "`tree_list` data must be an `sf` class object with POLYGON geometry (see [sf::st_geometry_type()]) to estimate DBH from `treels_dbh_locations`"
         , "\nSee data returned from [raster2trees()] which is the intended data to pass to `tree_list`"
-      ))
+      ), call. = F)
     }
     # check treels_dbh_locations
     if(!inherits(treels_dbh_locations, "sf")){
       stop(paste0(
         "`treels_dbh_locations` data must be an `sf` class object with POINT geometry (see [sf::st_geometry_type()]) to estimate DBH from `treels_dbh_locations`"
         , "\nSee data returned from [treels_stem_dbh()] which is the intended data to pass to `treels_dbh_locations`"
-      ))
+      ), call. = F)
     }
     # check treels_dbh_locations
     if( !(sf::st_is(treels_dbh_locations, type = c("POINT", "MULTIPOINT")) %>% all()) ){
       stop(paste0(
         "`treels_dbh_locations` data must be an `sf` class object with POINT geometry (see [sf::st_geometry_type()]) to estimate DBH from `treels_dbh_locations`"
         , "\nSee data returned from [treels_stem_dbh()] which is the intended data to pass to `treels_dbh_locations`"
-      ))
+      ), call. = F)
     }
     # check treels_dbh_locations
     if( !any( stringr::str_equal(names(treels_dbh_locations), "dbh_cm") ) ){
       stop(paste0(
         "`treels_dbh_locations` data must have a column titled `dbh_cm` with numeric DBH values in cm."
         , "\nSee data returned from [treels_stem_dbh()] which is the intended data to pass to `treels_dbh_locations`"
-      ))
+      ), call. = F)
     }
   }
 
@@ -244,6 +260,11 @@ trees_dbh <- function(
   # if successful using `dbh_training_data`, then no regional model
   # is calculated
   ####################################################################
+    # so_few_obs warning
+    so_few_obs_warning <- NULL
+    # out of range warning
+    out_of_range_warning <- NULL
+    # do it if enough trees
     if(
       dplyr::coalesce(nrow(dbh_training_data),0)>10
     ){
@@ -256,6 +277,23 @@ trees_dbh <- function(
           , "local_est_dbh_cm_lower"
           , "local_est_dbh_cm_upper"
         )))
+
+      # check for heights outside the training range
+      t_h_range <- range(dbh_training_data$tree_height_m, na.rm = T)
+      out_of_range <- tree_list$tree_height_m < t_h_range[1] | tree_list$tree_height_m > t_h_range[2]
+      pct_out_of_range <- sum(out_of_range, na.rm = T)/nrow(tree_list)
+
+      if(pct_out_of_range > 0){
+        out_of_range_warning <- paste0(
+          round(pct_out_of_range*100,1), "% of trees in `tree_list` have heights ("
+          , round(min(tree_list$tree_height_m,na.rm=T),2), " to ", round(max(tree_list$tree_height_m,na.rm=T),2), " m)"
+          , " outside the range of `dbh_training_data` ("
+          , round(t_h_range[1],2), " to ", round(t_h_range[2],2), " m).\n"
+          , "  DBH predictions for these trees rely on extrapolation and may be unreliable, especially if using random forest (`dbh_model_local = \"rf\"`).\n"
+          , "  Consider re-running `trees_dbh()` with `dbh_training_data = NA` to estimate DBH using the regional FIA data instead."
+        )
+      }
+
       ###__________________________________________________________###
       ### Build local model to estimate dbh from height
       ###__________________________________________________________###
@@ -269,7 +307,7 @@ trees_dbh <- function(
           min(50)
         # estimate
         local_dbh_mod <- rf_subsample_and_model_n_times(
-          predictors = dbh_training_data %>% dplyr::select(tree_height_m)
+          predictors = dbh_training_data %>% sf::st_drop_geometry() %>% dplyr::select(tree_height_m)
           , response = dbh_training_data$dbh_cm
           , mod_n_subsample = max_n_training
           , mod_n_times = ntimes_temp
@@ -391,14 +429,19 @@ trees_dbh <- function(
       ###__________________________________________________________###
       ### return predictions
       ###__________________________________________________________###
+      # out of range warning
+      if(!is.null(out_of_range_warning)){
+        warning(out_of_range_warning, call. = F)
+      }
       return(prep_trees_dbh_return(tree_list, local_only = T))
     }else if(
       inherits(dbh_training_data,"data.frame")
     ){ # if(nrow(dbh_training_data)>10)
-      message(paste0(
+      so_few_obs_warning <- paste0(
         "Insufficient data to estimate DBH using trees provided in `dbh_training_data`..."
         , "\nReturning tree list with DBH estimates using FIA data instead."
-      ))
+      )
+      message(so_few_obs_warning)
     }
 
   ####################################################################
@@ -413,14 +456,14 @@ trees_dbh <- function(
     if(is.null(tree_tops$error)){
       tree_tops <- tree_tops$result
     }else{
-      stop(paste("Problem with the `tree_list` which is required to be spatial to estimate regional DBH-Height model:\n    ", tree_tops$error))
+      stop(paste("Problem with the `tree_list` which is required to be spatial to estimate regional DBH-Height model:\n    ", tree_tops$error), call. = F)
     }
 
     if(sf::st_crs(tree_tops) %>% is.na()){
       stop(paste0(
         "Cannot make regional DBH-Height model with blank CRS."
         , "\n  ensure that the `tree_list` data has a CRS"
-      ))
+      ), call. = F)
     }
     ####################################################################
     # check external data
@@ -434,7 +477,7 @@ trees_dbh <- function(
         stop(paste0(
           "Treemap data has not been downloaded to package contents. Use `get_treemap()` first."
           , "\nIf you supplied a value to the `input_treemap_dir` parameter check that directory for data."
-        ))
+        ), call. = F)
       }
 
       #treemap files
@@ -466,7 +509,7 @@ trees_dbh <- function(
       stop(paste0(
         "No trees in `tree_list` are within the `study_boundary`. DBH not estimated.\n"
         , " .... Check your data locations. If confident in tree locations, leave `study_boundary` as NA"
-      ))
+      ), call. = F)
     }
     ###__________________________________________________###
     ### read in FIA data ###
@@ -478,7 +521,7 @@ trees_dbh <- function(
         "Cannot make regional DBH-Height model with blank CRS."
         , "\nIf provided data in `study_boundary` ensure that it has a CRS"
         , "\nIf did not provide data in `study_boundary` ensure that the `tree_list` data has a CRS"
-      ))
+      ), call. = F)
     }
 
     # read in treemap data
@@ -501,7 +544,7 @@ trees_dbh <- function(
         "The search area does not overlap with an area within CONUS. Cannot estimate DBH."
         , "\n.... If provided data in `study_boundary` ensure that it overlaps with CONUS"
         , "\n.... If did not provide data in `study_boundary` ensure that the `tree_list` data overlaps with CONUS"
-      ))
+      ), call. = F)
     }
 
     ### filter treemap based on las...rast now in memory
@@ -527,7 +570,7 @@ trees_dbh <- function(
       stop(paste0(
         "The search area does not overlap with a forested area within CONUS. Cannot estimate DBH."
         , "\n ... try expanding the `boundary_buffer` ?"
-      ))
+      ), call. = F)
     }
 
     ### get weights for weighting each tree in the population models
@@ -564,7 +607,7 @@ trees_dbh <- function(
         , "CR" # crown ratio
       )
     }else{
-      stop("unknown TreeMap vintage")
+      stop("unknown TreeMap vintage", call. = F)
     }
     ### read it
     # treemap_data_finder_ans$treemap_trees
@@ -611,7 +654,7 @@ trees_dbh <- function(
         "Could not estimate DBH from Treemap data (see [`get_treemap()`]). Ensure that "
         , "\nIf provided data in `study_boundary` ensure that it is located in the continental US"
         , "\nIf did not provide data in `study_boundary` ensure that the `tree_list` data has is located in the continental US"
-      ))
+      ), call. = F)
     }
 
     # save training data
@@ -929,7 +972,7 @@ trees_dbh <- function(
 
             ### tuning RF model
               # predictors and response to pass to randomForest functions
-              predictors <- treels_training_data_temp %>% dplyr::select(-c(treeID,stem_dbh_cm))
+              predictors <- treels_training_data_temp %>% sf::st_drop_geometry() %>% dplyr::select(-c(treeID,stem_dbh_cm))
               response <- treels_training_data_temp$stem_dbh_cm
 
               # implements steps to mitigate very long run-times when tuning random forests models
@@ -1085,10 +1128,11 @@ trees_dbh <- function(
                 , dbh_cm = dplyr::coalesce(stem_dbh_cm, predicted_dbh_cm, fia_est_dbh_cm)
               )
       }else{ # if(nrow(treels_training_data_temp)>10)
-        message(paste0(
+        so_few_obs_warning <- paste0(
           "Insufficient data to estimate DBH using trees provided in `treels_dbh_locations`..."
           , "\nReturning tree list with DBH estimates using FIA data instead."
-        ))
+        )
+        message(so_few_obs_warning)
       }
     } # end if treels_dbh_locations has data
 
@@ -1103,7 +1147,11 @@ trees_dbh <- function(
     warning(paste0(
       "Treemap 2022 data has not been downloaded to package contents. You are currently using Treemap 2016."
       , "\n ... Use `get_treemap(force = T)` to update data"
-    ))
+    ), call. = F)
+  }
+  # so_few_obs_warning warning
+  if(!is.null(so_few_obs_warning)){
+    warning(so_few_obs_warning, call. = F)
   }
   return(tree_tops)
 }

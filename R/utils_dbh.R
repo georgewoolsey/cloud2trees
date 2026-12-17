@@ -9,7 +9,7 @@ read_any_data <- function(file_path) {
     if(file.exists(file.path(getwd(), file_path))){
       file_path <- file.path(getwd(), file_path)
     }else{
-      stop(paste("could not locate file at:\n   ", normalizePath(file_path, mustWork = F)))
+      stop(paste("could not locate file at:\n   ", normalizePath(file_path, mustWork = F)), call. = F)
     }
   }
 
@@ -24,7 +24,7 @@ read_any_data <- function(file_path) {
     , "xls" = suppressWarnings(suppressMessages( readxl::read_excel(file_path) ))
     , "gpkg" = suppressWarnings(suppressMessages( sf::st_read(file_path) ))
     , "shp" = suppressWarnings(suppressMessages( sf::st_read(file_path) ))
-    , stop(paste("Unsupported file type:", ext, "\n   either read in data first or use a different file type"))
+    , stop(paste("Unsupported file type:", ext, "\n   either read in data first or use a different file type"), call. = F)
   )
 }
 ################################################################################################################################################
@@ -44,7 +44,7 @@ cols_set_dbh <- function(df) {
     stop(paste0(
       "the input tree data does not contain the column `dbh_cm` or `dbh_in`"
       , "\n .... at least one of these columns must be present and have data"
-    ))
+    ), call. = F)
   }
 
   check_df_cols_all_missing(df = df, col_names = "dbh_cm", all_numeric = T)
@@ -76,7 +76,7 @@ cols_set_height <- function(df) {
     stop(paste0(
       "the input tree data does not contain the column `tree_height_m` or `tree_height_ft`"
       , "\n .... at least one of these columns must be present and have data"
-    ))
+    ), call. = F)
   }
   check_df_cols_all_missing(df = df, col_names = "tree_height_m", all_numeric = T)
 
@@ -102,12 +102,12 @@ cols_check_exp_factor <- function(df) {
       "There are missing expansion factors in the provided dataframe.\n"
       , "Use a value >=1 for all tree records if going to provide an `exp_factor` column.\n"
       , "Alternatively, just drop the `exp_factor` column."
-    )
+    , call. = F)
   }
 
   # Check for negative ef ------------------------------------------------------
   if(min(df$exp_factor) < 1) {
-      stop("There are `exp_factor` values <1 in the provided data. All expansion factors must be >=1.")
+      stop("There are `exp_factor` values <1 in the provided data. All expansion factors must be >=1.", call. = F)
   }
 
   # expand it by factor
@@ -137,7 +137,7 @@ get_blank_trees_dbh_return <- function() {
 }
 # get_blank_trees_dbh_return() %>% dplyr::glimpse()
 prep_trees_dbh_return <- function(df, local_only = F) {
-  if(!any(stringr::str_equal(names(df), "dbh_cm"))){stop("must have `dbh_cm` at a minimum")}
+  if(!any(stringr::str_equal(names(df), "dbh_cm"))){stop("must have `dbh_cm` at a minimum", call. = F)}
   # fill in missing data if didn't use treels data
   if(!any(stringr::str_equal(names(df), "stem_dbh_cm"))){
     df <- df %>%
@@ -189,4 +189,67 @@ prep_trees_dbh_return <- function(df, local_only = F) {
   return(df)
 }
 
+################################################################################################################################################
+# fn to do all the checks on dbh_training_data
+################################################################################################################################################
+check_dbh_training_data <- function(dbh_training_data) {
+  # what if it's a file path?
+  if(inherits(dbh_training_data,"character")){
+    dbh_training_data <- read_any_data(dbh_training_data)
+  }
+  # will return df if it's an existing file
+  # now, check the df
+  if(
+    inherits(dbh_training_data,"data.frame") &&
+    dplyr::coalesce(nrow(dbh_training_data),0)>0
+  ){
+    # check it
+    dbh_training_data <- sf::st_drop_geometry(dbh_training_data)
+    # height
+    safe_cols_set_height <- purrr::safely(cols_set_height)
+    dbh_training_data <- safe_cols_set_height(dbh_training_data)
+    if(is.null(dbh_training_data$error)){
+      dbh_training_data <- dbh_training_data$result
+    }else{
+      stop(paste("Problem with the `dbh_training_data`:\n    ", dbh_training_data$error), call. = F)
+    }
+    # dbh
+    safe_cols_set_dbh <- purrr::safely(cols_set_dbh)
+    dbh_training_data <- safe_cols_set_dbh(dbh_training_data)
+    if(is.null(dbh_training_data$error)){
+      dbh_training_data <- dbh_training_data$result
+    }else{
+      stop(paste("Problem with the `dbh_training_data`:\n    ", dbh_training_data$error), call. = F)
+    }
 
+    # must have non-missing data for modelling
+    dbh_training_data <- dbh_training_data %>%
+      dplyr::filter(
+        !is.na(tree_height_m)
+        & !is.na(dbh_cm)
+        & tree_height_m>0
+        & dbh_cm>0
+      )
+
+    if(nrow(dbh_training_data) == 0){
+      stop("The `dbh_training_data` contains zero valid records. Ensure the data has the expected structure.", call. = F)
+    }else if(dplyr::coalesce(nrow(dbh_training_data),0)<=10){
+      warning(paste0(
+        "The `dbh_training_data` contains only "
+        , nrow(dbh_training_data)
+        , " valid records which is insufficient to estimate the height-DBH relationship with.\n"
+        , "DBH will be estimated using regional FIA data instead."
+      ), immediate. = T, call. = F)
+    }
+    # check exp_factor
+    # and then expand the data by exp_factor
+    dbh_training_data <- cols_check_exp_factor(dbh_training_data)
+
+  }else if(
+    length(dbh_training_data) > 0 && !any(is.na(dbh_training_data))
+  ){
+    stop("The `dbh_training_data` contains zero valid records. Ensure the data has the expected structure.", call. = F)
+  }
+
+  return(dbh_training_data)
+}

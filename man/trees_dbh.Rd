@@ -83,12 +83,13 @@ If training data is provided in \code{treels_dbh_locations} as returned from \co
 \examples{
  \dontrun{
  library(tidyverse)
+ library(tidyverse)
  # example tree list
  tl <- dplyr::tibble(
      treeID = c(1:21)
      , tree_x = rnorm(n=21, mean = 458064, sd = 11)
      , tree_y = rnorm(n=21, mean = 4450074, sd = 11)
-     , tree_height_m = exp(rgamma(n = 21, shape = (7/4)^2, rate = (4^2)/7))
+     , tree_height_m = seq(3, 34, length.out=21)
    )
  # save our output somewhere (not required)
  outdir <- tempdir()
@@ -96,11 +97,12 @@ If training data is provided in \code{treels_dbh_locations} as returned from \co
  tl_dbh <- trees_dbh(tree_list = tl, crs = "32613", outfolder = outdir)
  # what?
  tl_dbh \%>\% class()
- tl_dbh \%>\% dplyr::select(tidyselect::contains("dbh_cm")) \%>\% dplyr::glimpse()
+ tl_dbh \%>\% dplyr::select(dplyr::contains("dbh_cm")) \%>\% dplyr::glimpse()
+ # this is spatial data
  tl_dbh \%>\% ggplot2::ggplot() + ggplot2::geom_sf(ggplot2::aes(color=dbh_cm))
  # what outputs did we get?
  list.files(outdir)
- # cloud2trees::trees_dbh() saved the FIA-measured trees used to train the allometric model
+ # trees_dbh() saved the FIA-measured trees used to train the allometric model
  read.csv(file.path(outdir, "regional_dbh_height_model_training_data.csv")) \%>\%
    summary()
  # cloud2trees::trees_dbh() saved the actual allometric model
@@ -110,20 +112,62 @@ If training data is provided in \code{treels_dbh_locations} as returned from \co
  dbh_mod_temp \%>\% class()
  # we can draw fit curves with probability bands using the tidybayes package
  library(tidybayes)
- # define our height range to predict over
- dplyr::tibble(tree_height_m = seq(from = 0, to = 25, by = 1)) \%>\%
+ # define our height range to predict and plot over
+ dplyr::tibble(
+     tree_height_m = seq(from = 0, to = max(tl$tree_height_m), by = 1)
+   ) \%>\%
    tidybayes::add_epred_draws(dbh_mod_temp, ndraws = 2000) \%>\%
+   ggplot2::ggplot(ggplot2::aes(x = tree_height_m)) +
+     tidybayes::stat_lineribbon(
+       ggplot2::aes(y = .epred, color = "estimate")
+       , .width = c(0.5,0.95)
+     ) +
+     ggplot2::scale_fill_brewer(palette = "Oranges") +
+     ggplot2::scale_color_manual(values = c("gray33")) +
+     ggplot2::labs(x = "tree ht. (m)", y = "est. tree DBH (cm)", color = "") +
+     ggplot2::scale_x_continuous(limits = c(0,NA)) +
+     ggplot2::scale_y_continuous(limits = c(0,NA)) +
+     ggplot2::theme_light()
+ # trees_dbh() can also user-supplied training data (e.g., field-measured trees)
+ # to build the DBH-height allometric model
+ # fake some training data
+ my_dbh_training_data <- dplyr::tibble(
+   tree_height_m = seq(3, 33, length.out=44)
+   , dbh_cm = seq(8, 66, length.out=44)
+ )
+ # let's also make our example tree list spatial first
+ tl <- tl \%>\% sf::st_as_sf(coords = c("tree_x", "tree_y"), crs = 32613)
+ # trees_dbh() with user-supplied training data to build a local model
+ tl_dbh_local <- trees_dbh(
+   tree_list = tl
+   , dbh_training_data = my_dbh_training_data
+   , outfolder = outdir
+ )
+ # let's check out the DBH-height relationship based on this local data
+ ggplot2::ggplot(data = tl_dbh_local) +
+   ggplot2::geom_point(
+     mapping = ggplot2::aes(x = tree_height_m, y = dbh_cm), size = 3
+   )
+ # the local model is also saved to the output directory
+ local_dbh_mod_temp <- readRDS(file.path(outdir, "local_dbh_height_model.rds"))
+ # what is this?
+ local_dbh_mod_temp \%>\% class()
+ # define our height range to predict and plot over
+ dplyr::tibble(
+     tree_height_m = seq(from = 0, to = max(tl$tree_height_m), by = 1)
+   ) \%>\%
+   tidybayes::add_epred_draws(local_dbh_mod_temp, ndraws = 2000) \%>\%
    ggplot2::ggplot(ggplot2::aes(x = tree_height_m)) +
      tidybayes::stat_lineribbon(
        ggplot2::aes(y = .epred, color = "estimate")
        , .width = c(0.5,0.95)
        , lwd = 0.6
      ) +
-     ggplot2::scale_fill_brewer(palette = "Oranges") +
+     ggplot2::scale_fill_brewer(palette = "Blues") +
      ggplot2::scale_color_manual(values = c("gray33")) +
      ggplot2::labs(x = "tree ht. (m)", y = "est. tree DBH (cm)", color = "") +
-     ggplot2::scale_x_continuous(limits = c(0,NA), breaks = scales::extended_breaks(n=11)) +
-     ggplot2::scale_y_continuous(limits = c(0,NA), breaks = scales::extended_breaks(n=11)) +
+     ggplot2::scale_x_continuous(limits = c(0,NA)) +
+     ggplot2::scale_y_continuous(limits = c(0,NA)) +
      ggplot2::theme_light()
  }
 }

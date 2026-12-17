@@ -666,24 +666,27 @@ raster2trees_ans %>%
 
 If we already have a list of trees with tree coordinate and tree height data, we can estimate tree DBH using a site-specific allometric equation based on FIA data with the `trees_dbh()` function.
 
-We just need to pass a data frame with the columns `treeID`, `tree_x`, `tree_y`, and `tree_height_m` to the `trees_dbh()` function.
+We just need to pass a data frame with the columns `treeID` and `tree_height_m` that is either spatial (i.e., class of `sf`) or has the columns `tree_x` and `tree_y` with a known coordinate reference system EPSG number (see example) to the `trees_dbh()` function.
 
 ```{r}
 set.seed(111)
 # a fake tree list
 tl <- dplyr::tibble(
-    treeID = c(1:21)
-    , tree_x = rnorm(n=21, mean = 458064, sd = 11)
-    , tree_y = rnorm(n=21, mean = 4450074, sd = 11)
-    , tree_height_m = exp(rgamma(n = 21, shape = (7/4)^2, rate = (4^2)/7))
+    treeID = c(1:33)
+    , tree_x = rnorm(n=33, mean = 458064, sd = 11)
+    , tree_y = rnorm(n=33, mean = 4450074, sd = 11)
+    , tree_height_m = seq(3, 34, length.out=33)
   )
 ```
 
 Use the `trees_dbh()` function to estimate DBH based on tree height and tree location.
 
 ```{r, results = FALSE}
+# make a directory to save the outputs to
+my_temp_dir <- file.path(tempdir(), "dbh_outputs")
+dir.create(my_temp_dir)
 # call the function
-tl_dbh <- cloud2trees::trees_dbh(tree_list = tl, crs = "32613")
+tl_dbh <- cloud2trees::trees_dbh(tree_list = tl, crs = "32613", outfolder = my_temp_dir)
 ```
 
 What is this data?
@@ -730,7 +733,101 @@ plt_dbh2 <-
     , panel.border = ggplot2::element_rect(color = "black", fill = NA)
   )
 # combine with patchwork
-plt_ht2 + plt_dbh2
+patchwork::wrap_plots(
+  c(plt_ht2, patchwork::plot_spacer(), plt_dbh2)
+  , widths = c(1,0.05,1)
+)
+```
+
+Remember how we set up a folder for the outputs? We can load the actual regional model used to estimate DBH from tree height based on FIA-measured trees.
+
+```{r}
+# trees_dbh() saved the actual allometric model, let's load and review
+regional_dbh_mod <- readRDS(file.path(my_temp_dir, "regional_dbh_height_model.rds"))
+```
+
+The the Chapman-Richards formula is the default model form used for regional DBH-height allometry (`dbh_model_regional = "cr"`). Let's look at the model and it's predictions over a specified height range.
+
+```{r}
+# we can draw fit curves with probability bands using the tidybayes package
+library(tidybayes)
+# define our height range to predict and plot over
+dplyr::tibble(
+    tree_height_m = seq(from = 0, to = 30, by = 1)
+  ) %>%
+  tidybayes::add_epred_draws(regional_dbh_mod, ndraws = 2000) %>%
+  ggplot2::ggplot(ggplot2::aes(x = tree_height_m)) +
+    tidybayes::stat_lineribbon(
+      ggplot2::aes(y = .epred, color = "estimate")
+      , .width = c(0.5,0.95)
+    ) +
+    ggplot2::scale_fill_brewer(palette = "Oranges") +
+    ggplot2::scale_color_manual(values = c("gray33")) +
+    ggplot2::labs(x = "tree ht. (m)", y = "est. tree DBH (cm)", color = "") +
+    ggplot2::scale_x_continuous(limits = c(0,NA)) +
+    ggplot2::scale_y_continuous(limits = c(0,NA)) +
+    ggplot2::theme_light()
+```
+
+When local height and diameter measurements are available (for example, from field plots within your study area), you can pass them directly to `trees_dbh()` via `dbh_training_data` to fit a local allometric model instead of relying on regional FIA data. The user-provided data in `dbh_training_data` must include paired tree height (named `tree_height_m` or `tree_height_ft`) and diameter at breast height (named `dbh_cm` or `dbh_in`) measurements. The data can optionally contain a weighting variable `exp_factor` (must be >=1) which specifies the number of trees per hectare (or per acre) that a given tree represents.
+
+Users can specify the model-form used for local DBH-height allometry based on the training data in `dbh_training_data` with the argument `dbh_model_local` which can be be "cr" for the Chapman-Richards formula (default), "lin" for a linear function, or "rf" for random forest.
+
+```{r, message=F, warning=F}
+# fake some training data
+my_dbh_training_data <- dplyr::tibble(
+  tree_height_m = seq(3, 33, length.out=44)
+  , dbh_cm = seq(8, 66, length.out=44)
+)
+# trees_dbh() with user-supplied training data to build a local model
+tl_dbh_local <- trees_dbh(
+  tree_list = tl
+  , dbh_training_data = my_dbh_training_data
+  , dbh_model_local = "cr"
+  , outfolder = my_temp_dir
+)
+```
+
+If `tree_list` contains trees shorter or taller than the height range represented in `dbh_training_data`, `trees_dbh()` will still return predictions and issue a warning about extrapolation. Because out-of-sample predictions can be unreliable and produce unrealistic DBH estimates. Users who receive this warning may want to implement `trees_dbh()` again and exclude `dbh_training_data` so that DBH is estimated using the regional FIA data instead.
+
+Let's look at the relationship between tree height and tree DBH estimated from the user-supplied data.
+
+```{r}
+tl_dbh_local %>%
+  ggplot2::ggplot(mapping = ggplot2::aes(x = tree_height_m, y = dbh_cm)) + 
+  ggplot2::geom_point(color = "maroon4", alpha = 0.6) +
+  ggplot2::labs(x = "tree ht. (m)", y = "tree DBH (cm)") +
+  ggplot2::scale_x_continuous(limits = c(0,NA)) +
+  ggplot2::scale_y_continuous(limits = c(0,NA)) +
+  ggplot2::theme_light()
+```
+
+As we did with the regional model, we can load the actual local model used to estimate DBH from tree height based on the user-provided training data.
+
+```{r}
+# trees_dbh() saved the actual allometric model, let's load and review
+local_dbh_mod <- readRDS(file.path(my_temp_dir, "local_dbh_height_model.rds"))
+```
+
+Let's look at the model and it's predictions over a specified height range.
+
+```{r}
+# define our height range to predict and plot over
+dplyr::tibble(
+    tree_height_m = seq(from = 0, to = 30, by = 1)
+  ) %>%
+  tidybayes::add_epred_draws(local_dbh_mod, ndraws = 2000) %>%
+  ggplot2::ggplot(ggplot2::aes(x = tree_height_m)) +
+    tidybayes::stat_lineribbon(
+      ggplot2::aes(y = .epred, color = "estimate")
+      , .width = c(0.5,0.95)
+    ) +
+    ggplot2::scale_fill_brewer(palette = "Blues") +
+    ggplot2::scale_color_manual(values = c("gray33")) +
+    ggplot2::labs(x = "tree ht. (m)", y = "est. tree DBH (cm)", color = "") +
+    ggplot2::scale_x_continuous(limits = c(0,NA)) +
+    ggplot2::scale_y_continuous(limits = c(0,NA)) +
+    ggplot2::theme_light()
 ```
 
 # Estimate Tree Forest Type for a Tree List
