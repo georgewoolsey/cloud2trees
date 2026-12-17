@@ -120,8 +120,8 @@ desired size of the search window when centered on that pixel.}
 
 \item{max_dbh}{numeric. Set the largest tree diameter (m) expected in the point cloud}
 
-\item{dbh_model_regional}{string. Set the model to use for regional dbh-height allometry based on FIA tree measurements.
-Can be "cr" for the Chapman-Richards formula (default) or "power" for power function}
+\item{dbh_model_regional}{character. The model form used for regional DBH-height allometry based on TreeMap FIA training data.
+Can be \code{"cr"} for the Chapman-Richards formula (default), \code{"lin"} for a linear function, or \code{"power"} for a power function.}
 
 \item{dbh_model_local}{character. The model form used for local DBH-height allometry based on user-supplied training data in \code{dbh_training_data} or \code{treels_dbh_locations}.
 Can be \code{"cr"} for the Chapman-Richards formula (default), \code{"lin"} for a linear function, or \code{"rf"} for random forest.}

@@ -26,8 +26,8 @@
 #' @param estimate_tree_dbh logical. Should tree DBH be estimated? See [trees_dbh()].
 #' @param max_dbh numeric. Set the largest tree diameter (m) expected in the point cloud
 #' @param dbh_model `r lifecycle::badge("deprecated")` Use the `dbh_model_regional` or `dbh_model_local` argument instead.
-#' @param dbh_model_regional string. Set the model to use for regional dbh-height allometry based on FIA tree measurements.
-#' Can be "cr" for the Chapman-Richards formula (default) or "power" for power function
+#' @param dbh_model_regional character. The model form used for regional DBH-height allometry based on TreeMap FIA training data.
+#' Can be `"cr"` for the Chapman-Richards formula (default), `"lin"` for a linear function, or `"power"` for a power function.
 #' @param dbh_model_local character. The model form used for local DBH-height allometry based on user-supplied training data in `dbh_training_data` or `treels_dbh_locations`.
 #' Can be `"cr"` for the Chapman-Richards formula (default), `"lin"` for a linear function, or `"rf"` for random forest.
 #' @param dbh_training_data data.frame. Optional user-supplied training data (e.g., field-measured trees) containing paired tree height (`tree_height_m`) and diameter at breast height (`dbh_cm`) measurements.

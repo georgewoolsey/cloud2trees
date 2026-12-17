@@ -1,5 +1,15 @@
 # cloud2trees 0.8.4
 
+- Change: introduces `classify_ground_alg` parameter to `cloud2raster()` and `cloud2trees()` to give users some control over the ground classification algorithm used during point cloud processing.
+  + `classify_ground_alg = "csf"` (default): implements the Cloth Simulation Filter (CSF) method (see [lasR::classify_with_csf()](https://r-lidar.github.io/lasR/reference/classify_with_csf.html))
+  + `classify_ground_alg = "ptd"`: implements the Progressive TIN densification method (see [lasR::classify_with_ptd()](https://r-lidar.github.io/lasR/reference/classify_with_ptd.html)) which may be more robust than CSF.
+- Change: introduces `dbh_training_data` parameter `trees_dbh()` and `cloud2trees()` which can be used to fit the DBH-height allometry relationship when local height and diameter measurements are available (for example, from field plots within a study area).
+  + The user-provided data in `dbh_training_data` must include paired tree height (named `tree_height_m` or `tree_height_ft`) and diameter at breast height (named `dbh_cm` or `dbh_in`) measurements. 
+    * The data can optionally contain a weighting variable `exp_factor` (must be >=1) which specifies the number of trees per hectare (or per acre) that a given tree represents.
+  + If valid user-provided data is passed to `dbh_training_data`, then the local model using tree height to predict DBH is used instead of relying on regional FIA data.
+- Change: expands `dbh_model_regional` parameter in `trees_dbh()` and `cloud2trees()` to specify the model form used for regional DBH-height allometry based on TreeMap-identified FIA training data. Can be `"cr"` for the Chapman-Richards formula (default), `"lin"` for a linear function, or `"power"` for a power function.
+- Change: expands `dbh_model_local` parameter in `trees_dbh()` and `cloud2trees()` to specify the model form used for local DBH-height allometry based on user-supplied training data in `dbh_training_data` or `treels_dbh_locations`. Can be `"cr"` for the Chapman-Richards formula (default), `"lin"` for a linear function, or `"rf"` for random forest.
+
 # cloud2trees 0.8.3
 
 - Change/Fix: [TreeMap 2022](https://doi.org/10.2737/RDS-2025-0032) download link updated in `get_treemap()` to match updated link in the "Research Data Archive" (@JosephSilva19, #47).
