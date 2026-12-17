@@ -33,7 +33,7 @@
 #' @param dbh_training_data data.frame. Optional user-supplied training data (e.g., field-measured trees) containing paired tree height (`tree_height_m`) and diameter at breast height (`dbh_cm`) measurements.
 #' The training data can optionally contain a weighting variable `exp_factor` (must be >=1) which specifies the number of trees per hectare (or per acre) that a given tree represents.
 #' If this training data is provided, local DBH-height allometric models will be fit using these observations to predict DBH for data in `tree_list`.
-#' The local predictions will be used instead of the regional FIA model (or the data provided in `treels_dbh_locations`).
+#' The local predictions will be used instead of the regional FIA model.
 #' @param estimate_dbh_from_cloud logical. Should DBH be estimated from the point cloud? See [treels_stem_dbh()]. Setting to `TRUE` may significantly increase processing time.
 #' @param estimate_tree_competition logical. Should tree competition metrics be calculated? See [trees_competition()]. Setting to `TRUE` may slightly increase processing time.
 #' @param competition_buffer_m number. Set buffer around tree (m) to calculate competition metrics
