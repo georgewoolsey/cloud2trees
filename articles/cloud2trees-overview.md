@@ -253,11 +253,11 @@ individual points
 ``` r
 
 cloud2trees_ans$treetops_sf %>% dplyr::glimpse()
-#> Rows: 346
+#> Rows: 344
 #> Columns: 25
 #> $ treeID                    <chr> "1_481294.4_3813010.9", "2_481312.9_3813010.…
 #> $ tree_height_m             <dbl> 15.85, 13.44, 22.07, 22.48, 22.92, 24.41, 22…
-#> $ crown_area_m2             <dbl> 10.0625, 6.2500, 6.1875, 11.3125, 17.0000, 1…
+#> $ crown_area_m2             <dbl> 10.3125, 5.7500, 6.1875, 11.3125, 17.0000, 1…
 #> $ fia_est_dbh_cm            <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, …
 #> $ fia_est_dbh_cm_lower      <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, …
 #> $ fia_est_dbh_cm_upper      <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, …
@@ -282,9 +282,9 @@ cloud2trees_ans$treetops_sf %>% dplyr::glimpse()
 #> $ geometry                  <POINT [m]> POINT (481294.4 3813011), POINT (48131…
 ```
 
-The tree list contains 346 rows and 25 columns. The 346 rows means that
+The tree list contains 344 rows and 25 columns. The 344 rows means that
 [`cloud2trees()`](https://georgewoolsey.github.io/cloud2trees/reference/cloud2trees.md)
-detected 346 trees across this 0.81 hectare area. The default use of
+detected 344 trees across this 0.81 hectare area. The default use of
 [`cloud2trees()`](https://georgewoolsey.github.io/cloud2trees/reference/cloud2trees.md)
 provides the height, crown area, and location (X and Y coordinate) for
 each of the trees it identified. However, we also see there are many
@@ -299,13 +299,13 @@ polygons
 ``` r
 
 cloud2trees_ans$crowns_sf %>% dplyr::glimpse()
-#> Rows: 346
+#> Rows: 344
 #> Columns: 27
 #> $ treeID                    <chr> "1_481294.4_3813010.9", "2_481312.9_3813010.…
 #> $ tree_height_m             <dbl> 15.85, 13.44, 22.07, 22.48, 22.92, 24.41, 22…
 #> $ tree_x                    <dbl> 481294.4, 481312.9, 481325.1, 481333.4, 4813…
 #> $ tree_y                    <dbl> 3813011, 3813011, 3813011, 3813011, 3813011,…
-#> $ crown_area_m2             <dbl> 10.0625, 6.2500, 6.1875, 11.3125, 17.0000, 1…
+#> $ crown_area_m2             <dbl> 10.3125, 5.7500, 6.1875, 11.3125, 17.0000, 1…
 #> $ geometry                  <GEOMETRY [m]> POLYGON ((481292.5 3813011,..., POL…
 #> $ fia_est_dbh_cm            <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, …
 #> $ fia_est_dbh_cm_lower      <dbl> NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, NA, …
@@ -454,12 +454,12 @@ stand_summary
 #> # A tibble: 1 × 5
 #>   mean_tree_height_m n_trees stand_area_m2 stand_area_ha trees_per_ha
 #>                <dbl>   <int>         <dbl>         <dbl>        <dbl>
-#> 1               13.9     158         4000.         0.400         395.
+#> 1               13.9     157         4000.         0.400         393.
 ```
 
 [`cloud2trees()`](https://georgewoolsey.github.io/cloud2trees/reference/cloud2trees.md)
-identified 158 trees in the 0.40 ha stand resulting in 395.0 trees per
-hectare (TPH). Based on these 158 trees, the mean stand height is 13.9
+identified 157 trees in the 0.40 ha stand resulting in 392.5 trees per
+hectare (TPH). Based on these 157 trees, the mean stand height is 13.9
 m.
 
 ### Height Distributions
@@ -543,11 +543,11 @@ treetops_in_stand %>%
     )
   ) +
   ggplot2::geom_col(width = 0.7) +
-  ggplot2::geom_text(color = "black", size = 3, vjust = -0.2) +
+  ggplot2::geom_text(color = "black", size = 2.5, vjust = -0.2) +
   ggplot2::scale_fill_distiller(palette = "Purples", direction = 1) +
   ggplot2::scale_y_continuous(
     labels = scales::comma_format(accuracy = 1)
-    , expand = ggplot2::expansion(mult = c(0, 0.1))
+    , expand = ggplot2::expansion(mult = c(0, 0.22))
   ) +
   ggplot2::labs(
     x = "height (m) class"

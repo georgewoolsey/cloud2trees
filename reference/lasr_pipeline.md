@@ -15,6 +15,7 @@ lasr_pipeline(
   min_height = 2,
   max_height = 70,
   noise_level = 2,
+  classify_ground_alg = "csf",
   dtm_dir = getwd(),
   chm_dir = getwd(),
   classify_dir = getwd(),
@@ -75,6 +76,14 @@ lasr_pipeline(
     that first applies a coarse-scale filter to find points/clusters far
     from the main cloud mass and then applies a fine-scale filter to
     identify local noise
+
+- classify_ground_alg:
+
+  character. The ground classification algorithm to use. Can be "csf"
+  (default) for the Cloth Simulation Filter (see
+  [`lasR::classify_with_csf()`](https://rdrr.io/pkg/lasR/man/classify_with_csf.html))
+  or "ptd" for the Progressive TIN densification method (see
+  [`lasR::classify_with_ptd()`](https://rdrr.io/pkg/lasR/man/classify_with_ptd.html)).
 
 - dtm_dir:
 

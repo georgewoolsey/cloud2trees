@@ -59,11 +59,13 @@ cloud2trees(
   min_height = 2,
   max_height = 70,
   noise_level = 2,
+  classify_ground_alg = "csf",
   ws = itd_ws_functions()[["log_fn"]],
   estimate_tree_dbh = FALSE,
   max_dbh = 2,
   dbh_model_regional = "cr",
   dbh_model_local = "lin",
+  dbh_training_data = NA,
   estimate_dbh_from_cloud = FALSE,
   estimate_tree_competition = FALSE,
   competition_buffer_m = 5,
@@ -201,6 +203,14 @@ cloud2trees(
     from the main cloud mass and then applies a fine-scale filter to
     identify local noise
 
+- classify_ground_alg:
+
+  character. The ground classification algorithm to use. Can be "csf"
+  (default) for the Cloth Simulation Filter (see
+  [`lasR::classify_with_csf()`](https://rdrr.io/pkg/lasR/man/classify_with_csf.html))
+  or "ptd" for the Progressive TIN densification method (see
+  [`lasR::classify_with_ptd()`](https://rdrr.io/pkg/lasR/man/classify_with_ptd.html)).
+
 - ws:
 
   numeric or function. Length or diameter of the moving window used to
@@ -222,15 +232,29 @@ cloud2trees(
 
 - dbh_model_regional:
 
-  string. Set the model to use for regional dbh-height allometry based
-  on FIA tree measurements. Can be "cr" for the Chapman-Richards formula
-  (default) or "power" for power function
+  character. The model form used for regional DBH-height allometry based
+  on TreeMap FIA training data. Can be `"cr"` for the Chapman-Richards
+  formula (default), `"lin"` for a linear function, or `"power"` for a
+  power function.
 
 - dbh_model_local:
 
-  string. Set the model to use for local dbh-height allometry based on
-  provided DBH training data in `treels_dbh_locations`. Can be "rf" for
-  random forest or "lin" for linear
+  character. The model form used for local DBH-height allometry based on
+  user-supplied training data in `dbh_training_data` or
+  `treels_dbh_locations`. Can be `"cr"` for the Chapman-Richards formula
+  (default), `"lin"` for a linear function, or `"rf"` for random forest.
+
+- dbh_training_data:
+
+  data.frame. Optional user-supplied training data (e.g., field-measured
+  trees) containing paired tree height (`tree_height_m`) and diameter at
+  breast height (`dbh_cm`) measurements. The training data can
+  optionally contain a weighting variable `exp_factor` (must be \>=1)
+  which specifies the number of trees per hectare (or per acre) that a
+  given tree represents. If this training data is provided, local
+  DBH-height allometric models will be fit using these observations to
+  predict DBH for data in `tree_list`. The local predictions will be
+  used instead of the regional FIA model.
 
 - estimate_dbh_from_cloud:
 

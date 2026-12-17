@@ -17,3 +17,7 @@ Useful links:
 ## Author
 
 **Maintainer**: George Woolsey <george.woolsey@colostate.edu>
+
+Authors:
+
+- George Woolsey <george.woolsey@colostate.edu>
